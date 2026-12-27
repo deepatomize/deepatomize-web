@@ -59,8 +59,12 @@ export const SubmitPage: React.FC<{ onNavigate?: (p: PageId) => void }> = ({ onN
         ok: true,
         text:
           locale === "fr"
-            ? `Soumission enregistrée (#${res.id ?? "ok"}, statut : ${res.status}). Merci pour votre contribution !`
-            : `Submission recorded (#${res.id ?? "ok"}, status: ${res.status}). Thank you for contributing!`,
+            ? res.id
+              ? `Soumission enregistrée (#${res.id}). Merci pour votre contribution !`
+              : "Soumission envoyée. Merci pour votre contribution !"
+            : res.id
+            ? `Submission recorded (#${res.id}). Thank you for contributing!`
+            : "Submission sent. Thank you for contributing!",
       });
       setMessage("");
       setResourceUrl("");

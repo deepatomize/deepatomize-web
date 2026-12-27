@@ -93,8 +93,12 @@ export const CollaboratePage: React.FC<{ onNavigate?: (p: PageId) => void }> = (
         ok: true,
         text:
           locale === "fr"
-            ? `Proposition de collaboration enregistrée (#${res.id ?? "ok"}). Merci ! Notre équipe revient vers vous rapidement.`
-            : `Collaboration request recorded (#${res.id ?? "ok"}). Thank you! Our team will get back to you soon.`,
+            ? res.id
+              ? `Proposition de collaboration enregistrée (#${res.id}). Merci ! Notre équipe revient vers vous rapidement.`
+              : "Proposition de collaboration envoyée. Merci ! Notre équipe revient vers vous rapidement."
+            : res.id
+            ? `Collaboration request recorded (#${res.id}). Thank you! Our team will get back to you soon.`
+            : "Collaboration request sent. Thank you! Our team will get back to you soon.",
       });
       setMessage("");
       setCustomRole("");

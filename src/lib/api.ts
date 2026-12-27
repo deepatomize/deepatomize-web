@@ -374,7 +374,11 @@ export async function submitRequest(payload: SubmissionPayload): Promise<{ id?: 
     const fsRes = await fetch(SITE_CONFIG.formspreeUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(cleanPayload),
+      body: JSON.stringify({
+        ...cleanPayload,
+        _subject: `[DeepAtomize] ${cleanPayload.kind} — ${cleanPayload.name}`,
+        _replyto: cleanPayload.email,
+      }),
     });
     if (!fsRes.ok) {
       throw new Error(`Formspree HTTP ${fsRes.status}`);
@@ -382,26 +386,43 @@ export async function submitRequest(payload: SubmissionPayload): Promise<{ id?: 
     return { status: "sent_via_formspree", channel: "formspree" };
   };
 
-  // Si Formspree est configuré et aucune API formulaires dédiée n'est définie (prod statique scale-to-zero), utiliser Formspree directement.
-  if (!SITE_CONFIG.formsApiUrl && SITE_CONFIG.formspreeUrl) {
-    return sendViaFormspree();
-  }
+  const sendViaApi = async (baseUrl: string) => {
+    const res = await fetch(resolveProjectUrl(baseUrl, "/api/submissions"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonOrThrow<{ id: number; status: string }>(res);
+    return { ...data, channel: "api" };
+  };
 
+  // 1. Endpoint formulaires explicitement dédié (ex. Worker / API CPU)
   if (SITE_CONFIG.formsApiUrl) {
     try {
-      const res = await fetch(resolveProjectUrl(SITE_CONFIG.formsApiUrl, "/api/submissions"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await parseJsonOrThrow<{ id: number; status: string }>(res);
-      return { ...data, channel: "api" };
+      return await sendViaApi(SITE_CONFIG.formsApiUrl);
     } catch (err) {
       if (SITE_CONFIG.formspreeUrl) {
         return sendViaFormspree();
       }
       throw err;
     }
+  }
+
+  // 2. Formspree en priorité quand configuré (notification email immédiate + zéro réveil du GPU)
+  if (SITE_CONFIG.formspreeUrl) {
+    try {
+      return await sendViaFormspree();
+    } catch (err) {
+      if (SITE_CONFIG.lingalaApiUrl) {
+        return sendViaApi(SITE_CONFIG.lingalaApiUrl);
+      }
+      throw err;
+    }
+  }
+
+  // 3. Repli sur le backend principal (dev local ou déploiement sans Formspree)
+  if (SITE_CONFIG.lingalaApiUrl) {
+    return sendViaApi(SITE_CONFIG.lingalaApiUrl);
   }
 
   throw new Error("Aucun canal de soumission configuré (VITE_FORMSPREE_URL ou VITE_FORMS_API_URL).");

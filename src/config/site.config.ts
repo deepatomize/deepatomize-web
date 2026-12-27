@@ -14,13 +14,10 @@ export const SITE_CONFIG = {
   lingalaApiUrl: (import.meta.env.VITE_LINGALA_API_URL || import.meta.env.VITE_API_BASE_URL || devLocalDefault).replace(/\/$/, ""),
   // URL API optionnelle pour le futur Sprint 2 (OCR local)
   ocrApiUrl: (import.meta.env.VITE_OCR_API_URL || "").replace(/\/$/, ""),
-  // Endpoint dédié aux formulaires (Collaborer + Déposer) — indépendant du GPU si Formspree / Worker configuré
-  formsApiUrl: (
-    import.meta.env.VITE_FORMS_API_URL ||
-    import.meta.env.VITE_LINGALA_API_URL ||
-    import.meta.env.VITE_API_BASE_URL ||
-    devLocalDefault
-  ).replace(/\/$/, ""),
+  // Endpoint dédié aux formulaires (Collaborer + Déposer), optionnel.
+  // Si absent et que VITE_FORMSPREE_URL est défini, Formspree est utilisé en priorité
+  // pour éviter de réveiller le serveur GPU Cloud Run pour un simple formulaire.
+  formsApiUrl: (import.meta.env.VITE_FORMS_API_URL || "").replace(/\/$/, ""),
   formspreeUrl: (import.meta.env.VITE_FORMSPREE_URL || "").trim(),
   defaultLocale: "fr" as const,
   supportedLocales: ["fr", "en"] as const,
