@@ -21,11 +21,11 @@ export const SOLUTIONS: SolutionItem[] = [
     id: "sprint-1-voice-poc",
     registryProjectId: "lingala-sts-pipeline",
     category: "voice",
-    badge: { fr: "Démonstrateur #1 · V1.3 → V2 Fang", en: "Demonstrator #1 · V1.3 → V2 Fang" },
+    badge: { fr: "Démonstrateur #1 · V1.3 Lingala (V2 : Fang)", en: "Demonstrator #1 · V1.3 Lingala (V2: Fang)" },
     tag: "VOIX & ORCHESTRATION",
     title: {
-      fr: "Assistant Vocal Multi-tour sur GPU 8 Go (Lingala → Fang)",
-      en: "Multi-Turn Voice Assistant on an 8 GB GPU (Lingala → Fang)",
+      fr: "Assistant Vocal Multi-tour en Lingala sur GPU 8 Go (prochaine langue : Fang)",
+      en: "Multi-Turn Lingala Voice Assistant on an 8 GB GPU (Next Language: Fang)",
     },
     description: {
       fr: "Notre 1er démonstrateur de faisabilité : prouver qu'une chaîne vocale complète (transcription, traduction spécialisée, agent multi-tour, synthèse vocale) peut être atomisée et orchestrée sur un seul GPU 8 Go pour lever la barrière de la langue et de l'écrit.",

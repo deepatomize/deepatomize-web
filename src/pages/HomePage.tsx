@@ -349,7 +349,7 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
               <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full bg-forest px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-white sm:text-sm">
-                    SPRINT 1 · LIVE V1.3 → V2
+                    SPRINT 1 · LIVE V1.3
                   </span>
                   <span className="font-mono text-sm font-semibold text-forest">
                     {locale === "fr" ? "Voix & Autonomie" : "Voice & Autonomy"}
@@ -358,8 +358,8 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
 
                 <h3 className="font-display text-2xl font-bold leading-snug text-ink sm:text-3xl">
                   {locale === "fr"
-                    ? "Assistant Vocal Multi-tour : V1.3 Lingala → V2 Fang"
-                    : "Multi-Turn Voice Assistant: V1.3 Lingala → V2 Fang"}
+                    ? "Assistant Vocal Multi-tour en Lingala (prochaine étape : Fang)"
+                    : "Multi-Turn Lingala Voice Assistant (Next Target: Fang)"}
                 </h3>
 
                 <p className="text-base leading-relaxed text-muted">

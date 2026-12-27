@@ -197,7 +197,7 @@ export const OPEN_LOCAL_COMPARISON: ComparisonRow[] = [
   },
   {
     criterion: { fr: "Adaptation aux langues & réalités locales", en: "Adaptation to local languages & needs" },
-    sprint1Voice: { fr: "NLLB LoRA Lingala (+4,53 chrF++ FLORES+/Congo) → V2 Fang", en: "LoRA Lingala NLLB (+4.53 chrF++ FLORES+/Congo) → V2 Fang" },
+    sprint1Voice: { fr: "NLLB LoRA Lingala (+4,53 chrF++ FLORES+/Congo) ; objectif V2 : Fang", en: "LoRA Lingala NLLB (+4.53 chrF++ FLORES+/Congo); V2 target: Fang" },
     sprint2OcrRag: { fr: "Formulaires, tampons & archives locales", en: "Local forms, stamps & archives" },
     proprietary: { fr: "Généraliste · faible sur langues/formats peu dotés", en: "Generalist · weak on low-resource languages/formats" },
   },

@@ -90,6 +90,8 @@ export interface RespondResponse {
   display_answer_ln: string;
   speech_answer_pivot: string;
   final_ln_text: string;
+  suggested_follow_up_pivot?: string;
+  suggested_follow_up_ln?: string;
   source_leaks: string[];
   stages: StageTimingItem[];
   total_latency_ms: number;

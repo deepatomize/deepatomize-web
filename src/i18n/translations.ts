@@ -98,28 +98,28 @@ export const UI_TEXT = {
       en: "When connected live, you can follow up naturally in the same thread (e.g. \"And for young children?\", \"Explain more briefly\").",
     },
     consentAudio: {
-      fr: "Autoriser aussi la conservation de ma voix (audio) pour améliorer la reconnaissance du Lingala",
-      en: "Also allow saving my voice recordings (audio) to improve Lingala speech recognition",
+      fr: "Conserver mes audios",
+      en: "Keep my audio recordings",
     },
     consentAudioNoClone: {
-      fr: "Garantie zéro clonage : votre voix n'est jamais utilisée pour cloner, imiter ou modifier votre voix (uniquement pour améliorer la transcription).",
-      en: "Zero-cloning guarantee: your voice is never used to clone, imitate, or alter your voice (strictly to improve transcription).",
+      fr: "Vos enregistrements vocaux servent uniquement à améliorer la compréhension du Lingala — garantie zéro clonage et zéro imitation de votre voix.",
+      en: "Your voice recordings are used solely to improve Lingala speech understanding — zero cloning and zero imitation guaranteed.",
     },
     consentChat: {
-      fr: "Enregistrer les échanges texte et transcriptions anonymisés pour améliorer l'assistant",
-      en: "Save anonymized text exchanges and transcripts to improve the assistant",
+      fr: "Enregistrer les échanges",
+      en: "Save chat messages",
     },
     consentChatHint: {
-      fr: "Sans compte ni IP ; emails et numéros de téléphone sont masqués automatiquement. Évitez de saisir des informations personnelles identifiantes.",
-      en: "No account or IP stored; emails and phone numbers are masked automatically. Please avoid entering identifying personal details.",
+      fr: "Vos messages texte sont anonymisés automatiquement (sans compte ni IP ; emails et téléphones masqués) pour améliorer l'assistant. Décochez pour ne rien conserver.",
+      en: "Your text messages are automatically anonymized (no account or IP; emails and phone numbers masked) to improve the assistant. Uncheck to save nothing.",
     },
     consentChatActiveBadge: {
-      fr: "Actif par défaut · décocher pour 0 trace",
-      en: "Active by default · uncheck for 0 trace",
+      fr: "Activé",
+      en: "On",
     },
     consentChatOffBadge: {
-      fr: "Désactivé · 0 écriture disque",
-      en: "Disabled · 0 disk writes",
+      fr: "Désactivé",
+      en: "Off",
     },
     consentChatOfflineNotice: {
       fr: "En mode hors-ligne, l'échange reste uniquement en mémoire vive (0 écriture disque)",
