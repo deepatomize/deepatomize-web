@@ -1,32 +1,45 @@
-# DeepAtomize Web — Standalone Modular Website
+# DeepAtomize Web
 
-Dépôt **entièrement détaché** des projets IA (`lingala-sts-pipeline`, futur `local-doc-ocr`, etc.).
+> **Think. Atomize. Build.** — Atomizing and orchestrating open-source AI on accessible hardware.
 
-## Architecture Plug-and-Play (mise à jour par projet sans toucher au site)
+Standalone, modular web portal for **DeepAtomize** (React 19 + TypeScript + Vite + Tailwind CSS), cleanly decoupled from every AI backend microservice.
 
-1. **Chaque projet IA vit dans son propre dépôt GitHub** (ex. `lingala-sts-pipeline`, `local-doc-ocr`) et expose un endpoint standard `GET /api/manifest` (alimenté par son `project.manifest.json` + hash du commit Git déployé).
-2. **Le site lit un registre déclaratif JSON** (`public/registry/projects.json` ou une URL GitHub raw distante via `VITE_PROJECTS_REGISTRY_URL`).
-3. **Pour mettre à jour un projet IA** : il suffit de committer/déployer le dépôt du projet IA. Le site récupère automatiquement son statut live, sa version, son commit et ses moteurs via `/api/manifest` — **zéro modification requise dans le code du site**.
-4. **Pour brancher un nouveau projet** : ajoutez son entrée dans `projects.json` (un seul commit JSON) avec son `apiUrl` (Cloud Run, HF Space, serveur local, etc.).
+## Overview
 
-## Démarrage local (site détaché)
+- **Broad AI Vision**: covers LLMs & Agents, Vision & Multimodal, Document Digitization (OCR), Speech & Underrepresented Languages, and Data/Video.
+- **Multi-Task Benchmarks Observatory (`/publications`)**: neutral, LiveBench-inspired leaderboards across 7 AI tasks (`LLM`, `Vision`, `OCR`, `ASR`, `Translation`, `TTS`, `Agents/STS`) plus a community dataset catalog with sortable metrics, resource footprints, and licenses.
+- **Demonstrator #1 — Lingala Multi-Turn Voice Chat (`/demo`)**: live speech & text interface connected to [`lingala-sts-pipeline`](https://github.com/deepatomize/lingala-sts-pipeline) with graceful pre-computed offline fallback when the GPU backend is sleeping.
+- **Community Hub, Courses & Open Collaboration (`/hub`, `/courses`, `/solutions`, `/collaborate`, `/submit`, `/privacy`)**: bilingual **FR / EN**, Light & Dark themes (**P2 · Cobalt & Cyan**).
+
+## Detached Plug-and-Play Architecture
+
+Each AI project lives in its own repository and exposes `GET /api/manifest` (`project.manifest.json` + deployed Git commit + live engine status). The website discovers projects declaratively from [`public/registry/projects.json`](public/registry/projects.json) (or a remote URL via `VITE_PROJECTS_REGISTRY_URL`), so AI projects update independently without modifying the website.
+
+## Local Development
 
 ```bash
 cp .env.example .env
 npm install
-npm run dev      # http://127.0.0.1:5173 (se connecte au projet IA via VITE_LINGALA_API_URL)
-npm run build    # Bundle statique déployable sur Cloudflare Pages / Vercel
+npm run dev        # http://127.0.0.1:5173
+npm run typecheck  # TypeScript strict check
+npm run build      # Production bundle in dist/
 ```
 
-## Déploiement statique (Cloudflare Pages / Vercel)
+## Static Deployment (Cloudflare Pages / Vercel)
 
-- **Build command** : `npm run build`
-- **Output directory** : `dist`
-- **Variables d'environnement** :
-  - `VITE_LINGALA_API_URL` : URL publique du backend Sprint 1 (ex. `https://api.deepatomize.org`)
-  - `VITE_FORMSPREE_URL` *(optionnel)* : endpoint Formspree pour garder `/collaborate` et `/submit` actifs 24/7 indépendamment du GPU
-- Les redirections SPA (`public/_redirects`, `vercel.json`) et headers HTTP de sécurité (`public/_headers`, `vercel.json`) sont préconfigurés.
+- **Build command**: `npm run build`
+- **Output directory**: `dist`
+- **Node.js**: `22.x`
+- **Environment variables**:
+  - `VITE_LINGALA_API_URL` — Public HTTPS URL of the Sprint 1 voice API (e.g. `https://api.deepatomize.org`)
+  - `VITE_FORMSPREE_URL` *(optional)* — Independent forms endpoint so `/collaborate` and `/submit` stay available 24/7 even when GPU services sleep
+  - `VITE_PROJECTS_REGISTRY_URL` *(optional)* — Remote JSON registry URL
+- SPA rewrites (`public/_redirects`, `vercel.json`) and HTTP security headers (`public/_headers`, `vercel.json`) are preconfigured.
 
-## Licence
+## Contributing
 
-Code source publié sous licence **Apache License 2.0** (DeepAtomize).
+Contributions are welcome — open an issue, submit a pull request, or join through the website's **Call to Collaborate** page.
+
+## License
+
+This repository's source code is licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) for details.
