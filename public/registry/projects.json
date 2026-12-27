@@ -14,8 +14,8 @@
       "manifestEndpoint": "/api/manifest",
       "demoRoute": "demo",
       "title": {
-        "fr": "Assistant Vocal Multi-tour (Lingala V1.3 → Fang V2)",
-        "en": "Multi-Turn Voice Assistant (Lingala V1.3 → Fang V2)"
+        "fr": "Assistant Vocal Multi-tour en Lingala (prochaine langue : Fang)",
+        "en": "Multi-Turn Lingala Voice Assistant (Next Language: Fang)"
       },
       "summary": {
         "fr": "Projet IA autonome branché par API : ASR faster-whisper CT2 + NLLB-200 fine-tuné LoRA v1 + Agent Qwen multi-tour + TTS local. Pensé pour l'autonomie quotidienne sans barrière de langue ni d'écriture.",
