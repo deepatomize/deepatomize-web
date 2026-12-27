@@ -228,7 +228,7 @@ export const PublicationsPage: React.FC<{ onNavigate: (p: PageId) => void }> = (
   };
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="min-w-0 space-y-6 animate-fade-up">
       {/* Header */}
       <div className="flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2.5">
@@ -670,6 +670,9 @@ export const PublicationsPage: React.FC<{ onNavigate: (p: PageId) => void }> = (
 
               {/* Wide 100% Sortable Community Leaderboard Table */}
               <div className="card-atom overflow-hidden">
+                <div className="border-b border-line bg-canvas/60 px-4 py-1.5 font-mono text-[11px] text-muted sm:hidden">
+                  {locale === "fr" ? "← Glisser horizontalement pour voir toutes les colonnes →" : "← Swipe horizontally to view all columns →"}
+                </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[740px] border-collapse text-left text-sm">
                     <thead>
@@ -859,6 +862,9 @@ export const PublicationsPage: React.FC<{ onNavigate: (p: PageId) => void }> = (
 
               {/* Wide 100% Sortable Community Dataset Table */}
               <div className="card-atom overflow-hidden">
+                <div className="border-b border-line bg-canvas/60 px-4 py-1.5 font-mono text-[11px] text-muted sm:hidden">
+                  {locale === "fr" ? "← Glisser horizontalement pour voir toutes les colonnes →" : "← Swipe horizontally to view all columns →"}
+                </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[740px] border-collapse text-left text-sm">
                     <thead>

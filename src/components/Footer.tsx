@@ -8,15 +8,15 @@ export const Footer: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNaviga
   const { locale } = useI18n();
   return (
     <footer className="border-t border-line bg-surface">
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-5 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-2.5 font-display text-lg text-ink">
-            <BrandLogo size={28} />
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 py-10 sm:px-8 sm:py-12 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-display text-lg text-ink">
+            <BrandLogo size={28} className="shrink-0" />
             <span>
               <span className="font-bold text-forest">Deep</span>
               <span className="font-bold text-tealbrand">Atomize</span>
             </span>
-            <span className="font-mono text-sm font-normal text-ochre">· {SITE_CONFIG.slogan}</span>
+            <span className="font-mono text-xs font-normal text-ochre sm:text-sm">· {SITE_CONFIG.slogan}</span>
           </div>
           <p className="max-w-xl text-sm leading-relaxed text-muted">
             {locale === "fr"
@@ -25,29 +25,32 @@ export const Footer: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNaviga
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-5 text-sm font-semibold text-muted">
-          <button type="button" onClick={() => onNavigate("demo")} className="transition-colors hover:text-forest">
+        <nav
+          aria-label={locale === "fr" ? "Liens de pied de page" : "Footer links"}
+          className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm font-semibold text-muted sm:flex sm:flex-wrap sm:gap-5"
+        >
+          <button type="button" onClick={() => onNavigate("demo")} className="text-left transition-colors hover:text-forest">
             {locale === "fr" ? "Démo V1.3" : "Demo V1.3"}
           </button>
-          <button type="button" onClick={() => onNavigate("solutions")} className="transition-colors hover:text-forest">
+          <button type="button" onClick={() => onNavigate("solutions")} className="text-left transition-colors hover:text-forest">
             {locale === "fr" ? "Projets & Sprints" : "Projects & Sprints"}
           </button>
-          <button type="button" onClick={() => onNavigate("hub")} className="transition-colors hover:text-forest">
+          <button type="button" onClick={() => onNavigate("hub")} className="text-left transition-colors hover:text-forest">
             {SITE_CONFIG.hubName}
           </button>
-          <button type="button" onClick={() => onNavigate("publications")} className="transition-colors hover:text-forest">
+          <button type="button" onClick={() => onNavigate("publications")} className="text-left transition-colors hover:text-forest">
             Benchmarks
           </button>
-          <button type="button" onClick={() => onNavigate("collaborate")} className="transition-colors hover:text-forest">
+          <button type="button" onClick={() => onNavigate("collaborate")} className="text-left transition-colors hover:text-forest">
             {locale === "fr" ? "Collaborer" : "Collaborate"}
           </button>
-          <button type="button" onClick={() => onNavigate("submit")} className="transition-colors hover:text-ochre">
+          <button type="button" onClick={() => onNavigate("submit")} className="text-left transition-colors hover:text-ochre">
             {locale === "fr" ? "Déposer" : "Submit"}
           </button>
-          <button type="button" onClick={() => onNavigate("privacy")} className="transition-colors hover:text-ink">
+          <button type="button" onClick={() => onNavigate("privacy")} className="col-span-2 text-left transition-colors hover:text-ink sm:col-span-1">
             {locale === "fr" ? "Confidentialité & Licences" : "Privacy & Licenses"}
           </button>
-        </div>
+        </nav>
       </div>
     </footer>
   );

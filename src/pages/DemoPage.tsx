@@ -338,7 +338,7 @@ const ChatAudioPlayer: React.FC<{
             setIsPlaying(false);
             setHasEnded(true);
           }}
-          className="h-8 min-w-[160px] flex-1"
+          className="h-8 w-full min-w-0 basis-full sm:w-auto sm:min-w-[160px] sm:basis-auto sm:flex-1"
         />
 
         <a
@@ -1306,11 +1306,11 @@ export const DemoPage: React.FC = () => {
         {/* Scrollable Chat Thread */}
         <div
           ref={chatScrollRef}
-          className="h-[460px] space-y-5 overflow-y-auto bg-canvas/70 px-4 py-5 sm:h-[520px] sm:px-6 xl:h-[580px]"
+          className="h-[58vh] min-h-[360px] max-h-[540px] space-y-5 overflow-y-auto bg-canvas/70 px-3.5 py-4 sm:h-[520px] sm:max-h-none sm:px-6 sm:py-5 xl:h-[580px]"
         >
           {messages.length === 0 ? (
             /* Clean Centered Empty State — Branded Avatar Always Visible + Compact Preset Dropdown */
-            <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center space-y-5 py-2 text-center">
+            <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-start space-y-4 py-2 text-center sm:justify-center sm:space-y-5">
               <div className="flex flex-col items-center space-y-3">
                 <AssistantAvatar size="lg" active />
                 <div className="space-y-1.5">
@@ -1401,8 +1401,8 @@ export const DemoPage: React.FC = () => {
               if (msg.role === "user") {
                 return (
                   <div key={msg.id} className="flex justify-end animate-fade-up">
-                    <div className="flex max-w-[88%] items-end gap-2.5 sm:max-w-[78%]">
-                      <div className="space-y-1.5">
+                    <div className="flex max-w-[94%] min-w-0 items-end gap-2 sm:max-w-[78%] sm:gap-2.5">
+                      <div className="min-w-0 space-y-1.5">
                         <div className="rounded-2xl rounded-br-md bg-forest px-4 py-3 text-sm leading-relaxed text-white shadow-sm selection:bg-white selection:text-slate-900 sm:text-base">
                           <p className="whitespace-pre-wrap break-words">{msg.text}</p>
                         </div>
@@ -1456,10 +1456,10 @@ export const DemoPage: React.FC = () => {
 
               return (
                 <div key={msg.id} className="flex justify-start animate-fade-up">
-                  <div className="flex w-full max-w-[95%] items-start gap-2.5 sm:max-w-[85%]">
-                    <AssistantAvatar size="sm" active={Boolean(msg.pendingStage)} className="mt-0.5" />
+                  <div className="flex w-full max-w-full min-w-0 items-start gap-2 sm:max-w-[88%] sm:gap-2.5">
+                    <AssistantAvatar size="sm" active={Boolean(msg.pendingStage)} className="mt-0.5 hidden sm:inline-flex" />
 
-                    <div className="min-w-0 flex-1 space-y-3 rounded-2xl rounded-tl-md border border-line bg-surface p-4 shadow-sm">
+                    <div className="min-w-0 flex-1 space-y-3 rounded-2xl rounded-tl-md border border-line bg-surface p-3.5 shadow-sm sm:p-4">
                       {/* Assistant Header Row */}
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <div className="flex items-center gap-2">
@@ -1790,13 +1790,13 @@ export const DemoPage: React.FC = () => {
         )}
 
         {/* Bottom Composer + Compact 2-Column Option A Privacy Panel */}
-        <div className="border-t border-line bg-surface px-4 py-3.5 sm:px-6">
+        <div className="border-t border-line bg-surface px-3 py-3 sm:px-6 sm:py-3.5">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void handleSendText(inputText);
             }}
-            className="flex items-end gap-2.5"
+            className="flex items-end gap-2 sm:gap-2.5"
           >
             {/* Clear Voice Button with Live Timer */}
             <button
@@ -1813,20 +1813,20 @@ export const DemoPage: React.FC = () => {
                   ? "Enregistrer votre voix en Lingala (max 15 s)"
                   : "Record your voice in Lingala (max 15 s)"
               }
-              className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 text-sm font-semibold text-white shadow-md transition-all disabled:opacity-50 sm:px-4 ${
+              className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white shadow-md transition-all disabled:opacity-50 sm:h-11 sm:gap-2 sm:px-4 sm:text-sm ${
                 recording
                   ? "bg-ochre ring-4 ring-ochre/30"
                   : "bg-gradient-to-br from-forest to-tealbrand hover:brightness-105"
               } ${!backendLive ? "opacity-75" : ""}`}
             >
               {recording ? <Square className="h-4 w-4 shrink-0" /> : <Mic className="h-4 w-4 shrink-0" />}
-              <span className="hidden sm:inline">
-                {recording ? `${t(UI_TEXT.demo.recordStop)} · ${formatTimer(recordSeconds)}` : t(UI_TEXT.demo.recordStart)}
+              <span className={recording ? "inline font-mono text-xs" : "hidden sm:inline"}>
+                {recording ? formatTimer(recordSeconds) : t(UI_TEXT.demo.recordStart)}
               </span>
             </button>
 
             {/* Elevated Textarea Input */}
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <textarea
                 ref={textareaRef}
                 rows={1}
@@ -1841,7 +1841,7 @@ export const DemoPage: React.FC = () => {
                       : `Recording (${formatTimer(recordSeconds)} / 0:${MAX_RECORD_SECONDS})... click Stop`
                     : t(UI_TEXT.demo.inputPlaceholder)
                 }
-                className="block max-h-32 w-full resize-none rounded-2xl border border-line bg-canvas px-4 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted/80 transition-colors focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15 disabled:opacity-60 sm:text-base"
+                className="block max-h-32 w-full resize-none rounded-2xl border border-line bg-canvas px-3.5 py-2 text-sm leading-relaxed text-ink placeholder:text-muted/80 transition-colors focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15 disabled:opacity-60 sm:px-4 sm:py-2.5 sm:text-base"
               />
               {recording && (
                 <div
@@ -1864,7 +1864,7 @@ export const DemoPage: React.FC = () => {
               type="submit"
               disabled={busy || recording || !inputText.trim()}
               aria-label={t(UI_TEXT.demo.sendBtn)}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-forest px-5 text-sm font-semibold text-white shadow-md shadow-forest/20 transition-all hover:bg-forest/90 disabled:opacity-45"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-forest px-3.5 text-sm font-semibold text-white shadow-md shadow-forest/20 transition-all hover:bg-forest/90 disabled:opacity-45 sm:h-11 sm:px-5"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               <span className="hidden sm:inline">{t(UI_TEXT.demo.sendBtn)}</span>
@@ -1962,7 +1962,7 @@ export const DemoPage: React.FC = () => {
         {/* ===================================================================
             STICKY RIGHT CONTROL & SCENARIOS RAIL (Desktop lg+ · Stacked on Mobile)
         =================================================================== */}
-        <aside className="rail-scroll space-y-4 lg:sticky lg:top-24 lg:col-span-4 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1 xl:col-span-3">
+        <aside className="rail-scroll w-full min-w-0 space-y-4 lg:sticky lg:top-24 lg:col-span-4 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1 xl:col-span-3">
           {/* 1. Privacy & Sharing Preferences (Highlighted for Desktop Visibility) */}
           <div className="card-atom hidden space-y-3 p-4 lg:block">
             <div className="flex items-center justify-between gap-2">

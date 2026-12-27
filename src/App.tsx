@@ -75,7 +75,7 @@ export const App: React.FC = () => {
 
   return (
     <I18nProvider>
-      <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <div className="flex min-h-screen flex-col overflow-x-clip bg-canvas text-ink">
         <Navbar
           currentPage={page}
           onNavigate={navigate}
@@ -86,7 +86,7 @@ export const App: React.FC = () => {
           {page === "home" ? (
             <HomePage onNavigate={navigate} />
           ) : (
-            <div className="mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-8 sm:py-12">
+            <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-8 sm:py-12">
               {page === "demo" && <DemoPage />}
               {page === "hub" && <HubPage onNavigate={navigate} />}
               {page === "solutions" && <SolutionsPage onNavigate={navigate} />}

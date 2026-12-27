@@ -44,23 +44,23 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, dark, o
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
+      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-8 sm:py-3">
         {/* Brand — N2 · D-Atome Neuronal */}
         <button
           type="button"
           onClick={() => go("home")}
-          className="group flex shrink-0 items-center gap-2.5 text-left focus:outline-none"
+          className="group flex min-w-0 shrink-0 items-center gap-2 text-left focus:outline-none sm:gap-2.5"
         >
           <BrandLogo
-            size={38}
-            className="shrink-0 transition-transform duration-300 group-hover:scale-105"
+            size={36}
+            className="h-8 w-8 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:w-9"
           />
-          <div className="leading-tight whitespace-nowrap">
-            <div className="font-display text-lg tracking-tight">
+          <div className="min-w-0 leading-tight whitespace-nowrap">
+            <div className="font-display text-base tracking-tight sm:text-lg">
               <span className="font-bold text-forest">Deep</span>
               <span className="font-bold text-tealbrand">Atomize</span>
             </div>
-            <div className="font-mono text-[11px] text-muted">{SITE_CONFIG.slogan}</div>
+            <div className="hidden font-mono text-[11px] text-muted sm:block">{SITE_CONFIG.slogan}</div>
           </div>
         </button>
 
@@ -109,7 +109,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, dark, o
           <button
             type="button"
             onClick={() => go("submit")}
-            className="hidden whitespace-nowrap rounded-full border border-line bg-canvas px-3.5 py-1.5 text-sm font-semibold text-ink transition-colors hover:border-ochre/60 hover:text-ochre sm:inline-flex"
+            className="hidden whitespace-nowrap rounded-full border border-line bg-canvas px-3.5 py-1.5 text-sm font-semibold text-ink transition-colors hover:border-ochre/60 hover:text-ochre md:inline-flex"
           >
             {t(UI_TEXT.nav.ctaDeposit)}
           </button>
@@ -117,7 +117,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, dark, o
           <button
             type="button"
             onClick={() => go("demo")}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold shadow-sm transition-all ${
+            className={`hidden items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold shadow-sm transition-all sm:inline-flex ${
               currentPage === "demo"
                 ? "bg-ochre text-white"
                 : "bg-forest text-white hover:bg-forest/90"
@@ -131,7 +131,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, dark, o
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Menu"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-ink lg:hidden"
+            aria-expanded={menuOpen}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-ink lg:hidden"
           >
             {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -140,13 +141,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, dark, o
 
       {/* Mobile Drawer */}
       {menuOpen && (
-        <div className="border-t border-line bg-surface px-5 py-4 lg:hidden">
+        <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-line bg-surface px-4 py-4 shadow-lg lg:hidden">
           <div className="flex flex-col gap-1.5">
-            {[
-              ...links,
-              { id: "demo" as PageId, label: t(UI_TEXT.nav.demo) },
-              { id: "submit" as PageId, label: t(UI_TEXT.nav.submit) },
-            ].map((item) => (
+            {links.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -158,6 +155,24 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, dark, o
                 {item.label}
               </button>
             ))}
+
+            <div className="mt-2 grid grid-cols-1 gap-2 border-t border-line pt-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => go("demo")}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-forest px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>{t(UI_TEXT.nav.ctaDemo)}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => go("submit")}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-canvas px-4 py-2.5 text-sm font-semibold text-ink"
+              >
+                <span>{t(UI_TEXT.nav.submit)}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

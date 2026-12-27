@@ -81,19 +81,19 @@
   }
 
   .btn-pill-primary {
-    @apply inline-flex items-center justify-center gap-2.5 rounded-full bg-forest px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-forest/20 transition-all hover:-translate-y-0.5 hover:bg-forest/90;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-forest/20 transition-all hover:-translate-y-0.5 hover:bg-forest/90 sm:gap-2.5 sm:px-7 sm:py-3.5 sm:text-base;
   }
 
   .btn-pill-luminous {
-    @apply inline-flex items-center justify-center gap-2.5 rounded-full bg-[#22D3EE] px-7 py-3.5 text-base font-semibold text-[#041A24] shadow-lg shadow-[#22D3EE]/25 transition-all hover:-translate-y-0.5 hover:bg-[#3CE0F8];
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#22D3EE] px-5 py-3 text-sm font-semibold text-[#041A24] shadow-lg shadow-[#22D3EE]/25 transition-all hover:-translate-y-0.5 hover:bg-[#3CE0F8] sm:gap-2.5 sm:px-7 sm:py-3.5 sm:text-base;
   }
 
   .btn-pill-ochre {
-    @apply inline-flex items-center justify-center gap-2.5 rounded-full bg-ochre px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-ochre/20 transition-all hover:-translate-y-0.5 hover:bg-ochre/90;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ochre px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-ochre/20 transition-all hover:-translate-y-0.5 hover:bg-ochre/90 sm:gap-2.5 sm:px-7 sm:py-3.5 sm:text-base;
   }
 
   .btn-pill-outline {
-    @apply inline-flex items-center justify-center gap-2.5 rounded-full border border-line bg-surface px-7 py-3.5 text-base font-semibold text-ink transition-all hover:-translate-y-0.5 hover:border-forest/60 hover:text-forest;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 py-3 text-sm font-semibold text-ink transition-all hover:-translate-y-0.5 hover:border-forest/60 hover:text-forest sm:gap-2.5 sm:px-7 sm:py-3.5 sm:text-base;
   }
 }
 

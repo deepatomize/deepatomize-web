@@ -19,7 +19,7 @@ export const AtomHeroGraphic: React.FC<AtomHeroGraphicProps> = ({ onDark = false
       : { voice: "VOICE", docs: "DOCS", text: "TEXT", image: "IMAGE", data: "VIDEO" };
 
   return (
-    <div className="relative mx-auto flex h-72 w-72 items-center justify-center sm:h-[340px] sm:w-[340px]">
+    <div className="relative mx-auto flex h-56 w-56 max-w-full items-center justify-center sm:h-[340px] sm:w-[340px]">
       {/* Soft Cobalt-Cyan-Amber glow */}
       <div
         className={`pointer-events-none absolute inset-4 rounded-full blur-3xl ${

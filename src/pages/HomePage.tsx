@@ -204,77 +204,77 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
 
       {/* BAND 1 — Full-Bleed Atmospheric Hero */}
       <section id="home-hero" className="band-sovereign bg-dot-grid-hero relative scroll-mt-20 overflow-hidden text-white">
-        <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-8 sm:py-16 lg:py-16">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            <div className="space-y-5 lg:col-span-7">
+        <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-16 lg:py-16">
+          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            <div className="min-w-0 space-y-5 lg:col-span-7">
               <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3B82F6]/20 px-3.5 py-1 font-semibold text-[#93C5FD] ring-1 ring-[#3B82F6]/45">
-                  <ShieldCheck className="h-4 w-4" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3B82F6]/20 px-3 py-1 font-semibold text-[#93C5FD] ring-1 ring-[#3B82F6]/45 sm:px-3.5">
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
                   {t(UI_TEXT.home.badgeOpen)}
                 </span>
-                <span className="rounded-full border border-[#FBBF24]/45 bg-[#FBBF24]/15 px-3.5 py-1 font-mono text-xs font-semibold text-[#FDE68A]">
+                <span className="rounded-full border border-[#FBBF24]/45 bg-[#FBBF24]/15 px-3 py-1 font-mono text-[11px] font-semibold text-[#FDE68A] sm:px-3.5 sm:text-xs">
                   {t(UI_TEXT.home.badgeSprints)}
                 </span>
               </div>
 
               <div className="space-y-2.5">
-                <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#22D3EE] sm:text-sm">
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#22D3EE] sm:text-sm sm:tracking-[0.18em]">
                   {SITE_CONFIG.brandName} · {SITE_CONFIG.slogan}
                 </p>
-                <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[52px]">
+                <h1 className="font-display text-3xl font-semibold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[52px]">
                   {t(UI_TEXT.home.heroTitle)}
                 </h1>
               </div>
 
-              <p className="max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
+              <p className="max-w-2xl text-sm leading-relaxed text-white/85 sm:text-lg">
                 {t(UI_TEXT.home.heroLead)}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <div className="flex flex-wrap items-center gap-3 pt-1 sm:gap-3.5">
                 <button type="button" onClick={() => onNavigate("demo")} className="btn-pill-luminous">
-                  <Sparkles className="h-5 w-5" />
+                  <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
                   <span>{t(UI_TEXT.home.ctaDemo)}</span>
-                  <ArrowRight className="h-5 w-5" />
+                  <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate("collaborate")}
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-7 py-3.5 text-base font-semibold text-white backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white/20"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white/20 sm:px-7 sm:py-3.5 sm:text-base"
                 >
-                  <Handshake className="h-5 w-5" />
+                  <Handshake className="h-4 w-4 sm:h-5 sm:w-5" />
                   <span>{t(UI_TEXT.home.ctaCollaborate)}</span>
                 </button>
               </div>
             </div>
 
             {/* Atom Nucleus Graphic — Plain-language Modalities + N2 Neural Core */}
-            <div className="lg:col-span-5">
+            <div className="min-w-0 lg:col-span-5">
               <AtomHeroGraphic onDark />
             </div>
           </div>
 
           {/* Hairline Divider + Centered Bold Metrics Strip */}
-          <div className="mt-10 border-t border-white/15 pt-8">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-white/70 sm:text-sm">
+          <div className="mt-8 border-t border-white/15 pt-7 sm:mt-10 sm:pt-8">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/70 sm:text-sm sm:tracking-[0.16em]">
                 {t(UI_TEXT.home.metricsTitle)}
               </span>
               <button
                 type="button"
                 onClick={() => onNavigate("publications")}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#22D3EE] transition-colors hover:text-white"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#22D3EE] transition-colors hover:text-white sm:text-sm"
               >
                 <span>{t(UI_TEXT.home.metricsLink)}</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
               {metrics.map((m) => (
-                <div key={m.label} className="space-y-1 text-center sm:text-left">
-                  <div className={`font-mono text-3xl font-bold tracking-tight sm:text-4xl ${m.accent}`}>
+                <div key={m.label} className="min-w-0 space-y-1 text-left">
+                  <div className={`break-words font-mono text-xl font-bold tracking-tight sm:text-3xl lg:text-4xl ${m.accent}`}>
                     {m.val}
                   </div>
-                  <div className="text-sm font-medium text-white/75 sm:text-base">{m.label}</div>
+                  <div className="text-xs font-medium leading-snug text-white/75 sm:text-sm md:text-base">{m.label}</div>
                 </div>
               ))}
             </div>
@@ -283,8 +283,8 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
       </section>
 
       {/* BAND 2 — Crisp Pure White in Day / Night Surface in Dark */}
-      <section id="home-axes" className="scroll-mt-20 bg-surface py-16 sm:py-24">
-        <div className="mx-auto max-w-[1440px] space-y-12 px-5 sm:px-8">
+      <section id="home-axes" className="scroll-mt-20 bg-surface py-14 sm:py-24">
+        <div className="mx-auto max-w-[1440px] space-y-10 px-4 sm:space-y-12 sm:px-8">
           <div className="max-w-3xl space-y-4">
             <div className="font-mono text-sm font-semibold uppercase tracking-[0.16em] text-tealbrand">
               {t(UI_TEXT.home.axesEyebrow)}
@@ -321,8 +321,8 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
       </section>
 
       {/* BAND 3 — Cool Slate Mist in Day / Deep Navy in Dark: Our 2 Concrete Sprints */}
-      <section id="home-sprints" className="scroll-mt-20 border-y border-line bg-canvas py-16 sm:py-24">
-        <div className="mx-auto max-w-[1440px] space-y-12 px-5 sm:px-8">
+      <section id="home-sprints" className="scroll-mt-20 border-y border-line bg-canvas py-14 sm:py-24">
+        <div className="mx-auto max-w-[1440px] space-y-10 px-4 sm:space-y-12 sm:px-8">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl space-y-3">
               <div className="font-mono text-sm font-semibold uppercase tracking-[0.16em] text-ochre">
@@ -345,7 +345,7 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
 
           <div className="grid gap-8 lg:grid-cols-2">
             {/* Sprint 1 Card */}
-            <div className="flex flex-col justify-between gap-7 rounded-3xl border-2 border-forest bg-surface p-8 shadow-sm sm:p-10">
+            <div className="flex min-w-0 flex-col justify-between gap-6 rounded-3xl border-2 border-forest bg-surface p-5 shadow-sm sm:gap-7 sm:p-10">
               <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full bg-forest px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-white sm:text-sm">
@@ -400,7 +400,7 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
             </div>
 
             {/* Sprint 2 Card — Document Digitization */}
-            <div className="flex flex-col justify-between gap-7 rounded-3xl border-2 border-ochre bg-surface p-8 shadow-sm sm:p-10">
+            <div className="flex min-w-0 flex-col justify-between gap-6 rounded-3xl border-2 border-ochre bg-surface p-5 shadow-sm sm:gap-7 sm:p-10">
               <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full bg-ochre px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-white sm:text-sm">
@@ -458,8 +458,8 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
       </section>
 
       {/* BAND 4 — Crisp Pure White in Day: Core Pillars */}
-      <section id="home-pillars" className="scroll-mt-20 bg-surface py-16 sm:py-24">
-        <div className="mx-auto max-w-[1440px] space-y-12 px-5 sm:px-8">
+      <section id="home-pillars" className="scroll-mt-20 bg-surface py-14 sm:py-24">
+        <div className="mx-auto max-w-[1440px] space-y-10 px-4 sm:space-y-12 sm:px-8">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <h2 className="max-w-3xl font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">
               {t(UI_TEXT.home.pillarsTitle)}
@@ -495,8 +495,8 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
       </section>
 
       {/* BAND 5 — Atmospheric Closing Call-to-Collaborate & Hub Banner */}
-      <section id="home-join" className="band-sovereign relative scroll-mt-20 overflow-hidden py-16 text-white sm:py-24">
-        <div className="mx-auto max-w-5xl space-y-7 px-5 text-center sm:px-8">
+      <section id="home-join" className="band-sovereign relative scroll-mt-20 overflow-hidden py-14 text-white sm:py-24">
+        <div className="mx-auto max-w-5xl space-y-6 px-4 text-center sm:space-y-7 sm:px-8">
           <div className="font-mono text-sm font-semibold uppercase tracking-[0.18em] text-[#22D3EE]">
             {SITE_CONFIG.hubName} · {SITE_CONFIG.slogan}
           </div>
