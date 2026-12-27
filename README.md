@@ -34,7 +34,7 @@ npm run build      # Production bundle in dist/
   - `VITE_LINGALA_API_URL` — Public HTTPS URL of the Sprint 1 voice API (e.g. `https://api.deepatomize.org`)
   - `VITE_FORMSPREE_URL` *(optional)* — Independent forms endpoint so `/collaborate` and `/submit` stay available 24/7 even when GPU services sleep
   - `VITE_PROJECTS_REGISTRY_URL` *(optional)* — Remote JSON registry URL
-- SPA rewrites (`public/_redirects`, `vercel.json`) and HTTP security headers (`public/_headers`, `vercel.json`) are preconfigured.
+- SPA routing (`wrangler.jsonc` for Cloudflare Workers/Pages, `vercel.json` for Vercel) and HTTP security headers (`public/_headers`, `vercel.json`) are preconfigured.
 
 ## Contributing
 
