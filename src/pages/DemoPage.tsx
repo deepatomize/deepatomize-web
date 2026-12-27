@@ -247,10 +247,49 @@ const ChatAudioPlayer: React.FC<{
   downloadName: string;
   isPresetSample?: boolean;
   locale: "fr" | "en";
-}> = ({ src, downloadName, isPresetSample, locale }) => {
+  onRegenerate?: () => void;
+  regenerating?: boolean;
+}> = ({ src, downloadName, isPresetSample, locale, onRegenerate, regenerating }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [hasEnded, setHasEnded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  useEffect(() => {
+    setLoadFailed(false);
+    setIsPlaying(false);
+    setHasEnded(false);
+  }, [src]);
+
+  if (loadFailed) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-line bg-canvas px-3 py-2 text-xs text-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <Volume2 className="h-3.5 w-3.5 shrink-0 text-muted" />
+          <span>
+            {locale === "fr"
+              ? "Audio expiré (session précédente)."
+              : "Audio expired (previous session)."}
+          </span>
+        </span>
+        {onRegenerate && (
+          <button
+            type="button"
+            disabled={regenerating}
+            onClick={onRegenerate}
+            className="inline-flex items-center gap-1.5 rounded-full border border-forest/45 bg-surface px-3 py-1 font-semibold text-forest transition-colors hover:bg-forest/10 disabled:opacity-50"
+          >
+            {regenerating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
+            <span>{locale === "fr" ? "Régénérer l'audio" : "Regenerate audio"}</span>
+          </button>
+        )}
+      </div>
+    );
+  }
 
   const togglePlay = () => {
     const el = audioRef.current;
@@ -321,6 +360,10 @@ const ChatAudioPlayer: React.FC<{
           onEnded={() => {
             setIsPlaying(false);
             setHasEnded(true);
+          }}
+          onError={() => {
+            setIsPlaying(false);
+            setLoadFailed(true);
           }}
           className="h-8 w-full min-w-0 basis-full sm:w-auto sm:min-w-[160px] sm:basis-auto sm:flex-1"
         />
@@ -442,6 +485,7 @@ export const DemoPage: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState<string>("");
   const [busy, setBusy] = useState<boolean>(false);
+  const [regeneratingAudioId, setRegeneratingAudioId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -1045,6 +1089,31 @@ export const DemoPage: React.FC = () => {
     }
   };
 
+  const handleRegenerateAudio = async (msg: AssistantChatMessage) => {
+    const textToSpeak = (msg.finalLnText || msg.mainTextLn || "").trim();
+    if (!textToSpeak || !backendLive || regeneratingAudioId) return;
+    setRegeneratingAudioId(msg.id);
+    const version = conversationVersionRef.current;
+    try {
+      const s = await synthesizeText(textToSpeak, {
+        sessionId,
+        turnIndex: msg.turnIndex,
+        apiBase: projectApiUrl,
+      });
+      if (conversationVersionRef.current !== version) return;
+      updateAssistantMessage(msg.id, version, (prev) => ({
+        ...prev,
+        audioUrl: s.audio_url ? resolveApiUrl(s.audio_url, projectApiUrl) : prev.audioUrl,
+        audioDownloadName: s.filename || prev.audioDownloadName || "reponse_lingala.wav",
+        ttsLatencyMs: s.latency_ms,
+      }));
+    } catch {
+      // ignore regeneration errors cleanly
+    } finally {
+      setRegeneratingAudioId(null);
+    }
+  };
+
   const handleFeedback = async (msg: AssistantChatMessage, rating: FeedbackRating) => {
     if (msg.feedbackSent || msg.feedbackSending) return;
     setMessages((prev) =>
@@ -1525,6 +1594,12 @@ export const DemoPage: React.FC = () => {
                           downloadName={msg.audioDownloadName || "reponse_lingala.wav"}
                           isPresetSample={msg.isPresetSample}
                           locale={locale}
+                          onRegenerate={
+                            backendLive && !msg.isPresetSample
+                              ? () => void handleRegenerateAudio(msg)
+                              : undefined
+                          }
+                          regenerating={regeneratingAudioId === msg.id}
                         />
                       ) : msg.pendingStage === "tts" ? (
                         <div className="flex items-center gap-2 rounded-xl border border-dashed border-line bg-canvas px-3 py-2 text-xs text-muted">
