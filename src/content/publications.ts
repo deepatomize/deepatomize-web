@@ -86,8 +86,8 @@ export const PUBLICATIONS: PublicationItem[] = [
         en: "TTS fix (`normalize_lingala_for_vits` + Lingala number verbalization): folding `ɛ/ɔ` and diacritics nearly halves intelligibility error (`RT-CER` `7.89% → 4.19%` PyTorch GPU, `3.73%` ONNX CPU, `0%` clipping).",
       },
       {
-        fr: "Agent QA (`Qwen2.5-3B Q4` via Ollama, `think=false`) : égalité parfaite avec le modèle FP16 (`93,1 %` sur 29 cas stratifiés, `100 %` calcul, mode hors-ligne et adaptation orale) avec une latence médiane divisée par `2,1` (`832 ms`).",
-        en: "QA Agent (`Qwen2.5-3B Q4` via Ollama, `think=false`): matches FP16 accuracy (`93.1%` across 29 stratified cases, `100%` math, offline mode, and spoken formatting) at `2.1×` speed (`832 ms` median).",
+        fr: "Agent QA (`Qwen2.5-3B Q4` via Ollama, `think=false`) : égalité parfaite avec le modèle FP16 (`93,1 %` sur 29 cas stratifiés, `100 %` calcul, neutralité géographique et adaptation orale) avec une latence médiane divisée par `2,1` (`832 ms`).",
+        en: "QA Agent (`Qwen2.5-3B Q4` via Ollama, `think=false`): matches FP16 accuracy (`93.1%` across 29 stratified cases, `100%` math, location neutrality, and spoken formatting) at `2.1×` speed (`832 ms` median).",
       },
     ],
   },
@@ -98,17 +98,17 @@ export const PUBLICATIONS: PublicationItem[] = [
     tag: { fr: "Axe OCR & Documents · Note #03", en: "OCR & Documents Axis · Note #03" },
     date: "Sprint 2",
     title: {
-      fr: "Protocole Benchmark OCR Local : numérisation de documents, archives & formulaires",
-      en: "Local OCR Benchmark Protocol: Digitizing Documents, Archives & Forms",
+      fr: "Protocole Benchmark OCR : numérisation de documents, archives & formulaires",
+      en: "OCR Benchmark Protocol: Digitizing Documents, Archives & Forms",
     },
     summary: {
-      fr: "Cadre d'évaluation ouvert préparé pour le Sprint 2 : comparer des moteurs OCR & VLM open-source (PaddleOCR / DocTR / Surya / Qwen-VL quantifiés) sur des documents réels anonymisés, 100 % en local.",
-      en: "Open evaluation framework prepared for Sprint 2: comparing open-source OCR & quantized VLM engines (PaddleOCR / DocTR / Surya / Qwen-VL) on anonymized real-world documents, 100% locally.",
+      fr: "Cadre d'évaluation ouvert préparé pour le Sprint 2 : comparer des moteurs OCR & VLM open-source (PaddleOCR / DocTR / Surya / Qwen-VL quantifiés) sur des documents réels anonymisés et sur ressources accessibles (CPU & GPU 4–8 Go).",
+      en: "Open evaluation framework prepared for Sprint 2: comparing open-source OCR & quantized VLM engines (PaddleOCR / DocTR / Surya / Qwen-VL) on anonymized real-world documents using accessible hardware (CPU & 4–8 GB GPU).",
     },
     metricsHighlight: [
       { val: "CER / WER", label: { fr: "Imprimé & manuscrit", en: "Printed & handwritten" } },
       { val: "Table F1", label: { fr: "Tableaux & champs clés", en: "Tables & key fields" } },
-      { val: "ms / page", label: { fr: "Latence CPU & GPU local", en: "Local CPU & GPU latency" } },
+      { val: "ms / page", label: { fr: "Latence CPU & GPU 4–8 Go", en: "CPU & 4–8 GB GPU latency" } },
     ],
     keyFindings: [
       {
@@ -116,8 +116,8 @@ export const PUBLICATIONS: PublicationItem[] = [
         en: "4 document families evaluated: administrative forms, school documents, invoices/receipts, and degraded scanned archives (stamps, folds, mobile photos).",
       },
       {
-        fr: "Mesure double : précision d'extraction (`CER`, `WER`, `Field F1` JSON) et sobriété (`RAM pic`, `ms/page` CPU ONNX vs GPU local).",
-        en: "Dual measurement: extraction accuracy (`CER`, `WER`, JSON `Field F1`) and frugality (`peak RAM`, `ms/page` on CPU ONNX vs local GPU).",
+        fr: "Mesure double : précision d'extraction (`CER`, `WER`, `Field F1` JSON) et sobriété (`RAM pic`, `ms/page` CPU ONNX vs GPU 4–8 Go).",
+        en: "Dual measurement: extraction accuracy (`CER`, `WER`, JSON `Field F1`) and frugality (`peak RAM`, `ms/page` on CPU ONNX vs 4–8 GB GPU).",
       },
       {
         fr: "Sortie standardisée (`JSON` + `Markdown` + `PDF/A` interrogeable) directement exploitable par notre future brique RAG privée.",
@@ -132,12 +132,12 @@ export const PUBLICATIONS: PublicationItem[] = [
     tag: { fr: "Axe Agents & RAG · Note #04", en: "Agents & RAG Axis · Note #04" },
     date: "V1 → V2",
     title: {
-      fr: "Agents conversationnels multi-tour & RAG locaux : fiabilité, outils & citations",
-      en: "Local Multi-Turn Agents & RAG: Reliability, Tools & Citations",
+      fr: "Agents conversationnels multi-tour & RAG : fiabilité, outils & citations",
+      en: "Multi-Turn Agents & RAG: Reliability, Tools & Citations",
     },
     summary: {
-      fr: "Déjà opérationnel en V1 : conversation multi-tour en langue pivot avec routeur déterministe, calculatrice sécurisée et Mode hors-ligne (0 Web). Prochaine étape V2 : réponses sourcées sur documents locaux numérisés.",
-      en: "Already live in V1: multi-turn pivot-language memory with deterministic routing, sandboxed calculator, and Offline mode (0 Web). Next in V2: cited answers over locally digitized documents.",
+      fr: "Déjà opérationnel en V1 : conversation multi-tour en langue pivot avec routeur déterministe, calculatrice sécurisée et recherche vérifiable. Prochaine étape V2 : réponses sourcées sur documents numérisés.",
+      en: "Already live in V1: multi-turn pivot-language memory with deterministic routing, sandboxed calculator, and verifiable search. Next in V2: cited answers over digitized documents.",
     },
     keyFindings: [
       {
@@ -170,8 +170,8 @@ export const PUBLICATIONS: PublicationItem[] = [
         en: "Clear licensing: the V1 Lingala PoC is a non-commercial R&D prototype (NLLB-200 `CC-BY-NC 4.0`, Sunbird ASR, UBC-NLP Simba-TTS). Upcoming modules (V2 Fang & Sprint 2 OCR) target permissive `Apache 2.0` / `MIT` licenses.",
       },
       {
-        fr: "Confidentialité concrète sur la démo : échanges texte anonymisés (emails/téléphones/IP masqués automatiquement) désactivables en 1 clic ; voix en opt-in strict avec garantie zéro clonage ; Mode hors-ligne (0 Web, 0 écriture disque).",
-        en: "Concrete demo privacy: anonymized text logs (emails/phones/IPs masked automatically) toggleable in 1 click; strict voice opt-in with zero-cloning guarantee; Offline mode (0 Web, 0 disk writes).",
+        fr: "Confidentialité concrète sur la démo : échanges texte anonymisés (emails/téléphones/IP masqués automatiquement) désactivables en 1 clic (0 écriture disque si décoché) ; voix en opt-in strict avec garantie zéro clonage.",
+        en: "Concrete demo privacy: anonymized text logs (emails/phones/IPs masked automatically) toggleable in 1 click (0 disk writes when unchecked); strict voice opt-in with zero-cloning guarantee.",
       },
       {
         fr: "Contrôle humain : l'assistant est informatif et ne remplace jamais un professionnel de santé ou une administration officielle.",
@@ -190,9 +190,9 @@ export interface ComparisonRow {
 
 export const OPEN_LOCAL_COMPARISON: ComparisonRow[] = [
   {
-    criterion: { fr: "Confidentialité & exécution locale", en: "Privacy & local execution" },
-    sprint1Voice: { fr: "100 % local · Mode hors-ligne (0 Web, 0 disque)", en: "100% local · Offline mode (0 Web, 0 disk)" },
-    sprint2OcrRag: { fr: "Documents & archives traités sur site", en: "Documents & archives processed on-premise" },
+    criterion: { fr: "Confidentialité & maîtrise des données", en: "Privacy & data control" },
+    sprint1Voice: { fr: "Choix clair (0 écriture si décoché · voix opt-in 0 clonage)", en: "Clear controls (0 disk writes when off · opt-in zero-cloning voice)" },
+    sprint2OcrRag: { fr: "Documents & archives traités sur infrastructure maîtrisée", en: "Documents & archives processed on controlled infrastructure" },
     proprietary: { fr: "Envoi obligatoire vers clouds tiers", en: "Mandatory upload to third-party clouds" },
   },
   {

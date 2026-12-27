@@ -130,8 +130,8 @@ export const COURSES: CourseItem[] = [
     duration: { fr: "Format à venir", en: "Format TBA" },
     level: { fr: "Développeurs & Chercheurs", en: "Developers & Researchers" },
     title: {
-      fr: "Construire un assistant vocal open-source & local sur matériel modeste",
-      en: "Build a Local Open-Source Voice Assistant on Modest Hardware",
+      fr: "Construire un assistant vocal open-source sur ressources modestes",
+      en: "Build an Open-Source Voice Assistant on Modest Hardware",
     },
     description: {
       fr: "Retour d'expérience concret sur notre prototype Lingala : transcription vocale, spécialisation de la traduction (LoRA), agent multi-tour, synthèse audio légère et audit complet de qualité.",
@@ -139,12 +139,12 @@ export const COURSES: CourseItem[] = [
     },
     modules: [
       {
-        fr: "Assembler et mesurer les 4 briques (voix, traduction, agent, synthèse) en local",
-        en: "Assembling and benchmarking all 4 bricks (speech, translation, agent, synthesis) locally",
+        fr: "Assembler et mesurer les 4 briques (voix, traduction, agent, synthèse) sur GPU 8 Go",
+        en: "Assembling and benchmarking all 4 bricks (speech, translation, agent, synthesis) on an 8 GB GPU",
       },
       {
-        fr: "Quantification, mode hors-ligne et détection d'erreurs réelles avec des locuteurs natifs",
-        en: "Quantization, offline mode, and catching real-world errors with native speakers",
+        fr: "Quantification, confidentialité et détection d'erreurs réelles avec des locuteurs natifs",
+        en: "Quantization, privacy controls, and catching real-world errors with native speakers",
       },
     ],
   },

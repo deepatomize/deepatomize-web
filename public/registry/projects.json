@@ -18,8 +18,8 @@
         "en": "Multi-Turn Lingala Voice Assistant (Next Language: Fang)"
       },
       "summary": {
-        "fr": "Projet IA autonome branché par API : ASR faster-whisper CT2 + NLLB-200 fine-tuné LoRA v1 + Agent Qwen multi-tour + TTS local. Pensé pour l'autonomie quotidienne sans barrière de langue ni d'écriture.",
-        "en": "Standalone AI project plugged in via API: faster-whisper CT2 ASR + LoRA v1 fine-tuned NLLB-200 + multi-turn Qwen Agent + local TTS. Built for everyday autonomy without language or literacy barriers."
+        "fr": "Projet IA autonome branché par API : ASR faster-whisper CT2 + NLLB-200 fine-tuné LoRA v1 + Agent Qwen multi-tour + TTS léger (ONNX CPU). Pensé pour l'autonomie quotidienne sur GPU 8 Go sans barrière de langue ni d'écriture.",
+        "en": "Standalone AI project plugged in via API: faster-whisper CT2 ASR + LoRA v1 fine-tuned NLLB-200 + multi-turn Qwen Agent + lightweight ONNX CPU TTS. Built for everyday autonomy on an 8 GB GPU without language or literacy barriers."
       },
       "metrics": {
         "asr_wer_fleurs_tts": "6.3–11.8% (N=63×2)",
@@ -40,16 +40,16 @@
       "manifestEndpoint": "/api/manifest",
       "demoRoute": "publications",
       "title": {
-        "fr": "OCR Local & Numérisation Documentaire",
-        "en": "Local OCR & Document Digitization"
+        "fr": "OCR & Numérisation Documentaire",
+        "en": "OCR & Document Digitization"
       },
       "summary": {
-        "fr": "Pipeline open-source et privé pour numériser et structurer archives, factures, dossiers scolaires, médicaux et administratifs (JSON / Markdown / PDF interrogeable) prêt à être branché dès déploiement.",
-        "en": "Private open-source pipeline to digitize and structure archives, invoices, school, medical, and civic files (JSON / Markdown / searchable PDF), ready to plug in upon release."
+        "fr": "Pipeline open-source et privé pour numériser et structurer archives, factures, dossiers scolaires, médicaux et administratifs (JSON / Markdown / PDF interrogeable) sur ressources modestes, prêt à être branché dès déploiement.",
+        "en": "Private open-source pipeline to digitize and structure archives, invoices, school, medical, and civic files (JSON / Markdown / searchable PDF) on modest hardware, ready to plug in upon release."
       },
       "metrics": {
         "target_metrics": "CER · WER · Table F1",
-        "runtime": "ONNX CPU / Local GPU"
+        "runtime": "CPU / GPU 4–8 Go"
       }
     }
   ]

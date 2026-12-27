@@ -68,11 +68,6 @@ export const UI_TEXT = {
       fr: "Preuve de faisabilité d'une chaîne IA atomisée (transcription, traduction spécialisée, agent multi-tour, synthèse vocale) tournant sur un seul GPU 8 Go.",
       en: "Feasibility proof of an atomized AI pipeline (transcription, specialized translation, multi-turn agent, voice synthesis) running on a single 8 GB GPU.",
     },
-    offlineToggle: { fr: "Mode hors-ligne (0 Web)", en: "Offline mode (0 Web)" },
-    offlineToggleTooltip: {
-      fr: "Par défaut, l'assistant répond en local et n'interroge le Web que si la question l'exige (actualité, météo...). Activez ce mode pour garantir 0 requête externe et 0 sauvegarde disque.",
-      en: "By default, the assistant answers locally and only searches the Web when the question requires it (news, weather...). Enable this mode to guarantee 0 external requests and 0 disk writes.",
-    },
     newChat: { fr: "Nouvelle conversation", en: "New conversation" },
     deleteChat: { fr: "Effacer", en: "Delete" },
     deleteChatTooltip: {
@@ -120,10 +115,6 @@ export const UI_TEXT = {
     consentChatOffBadge: {
       fr: "Désactivé",
       en: "Off",
-    },
-    consentChatOfflineNotice: {
-      fr: "En mode hors-ligne, l'échange reste uniquement en mémoire vive (0 écriture disque)",
-      en: "In offline mode, the conversation stays in memory only (0 disk writes)",
     },
     stageAsr: { fr: "Transcription ASR", en: "ASR Transcription" },
     stageAgent: { fr: "Réflexion Agent", en: "Agent Reasoning" },
@@ -177,8 +168,8 @@ export const UI_TEXT = {
   submit: {
     title: { fr: "Déposer sur le Hub ou Demander un Pilote", en: "Submit to the Hub or Request a Pilot" },
     subtitle: {
-      fr: "Déposez un jeu de données, modèle ou projet ouvert (texte, voix, image, document, vidéo), demandez une formation ou un déploiement local, ou contribuez aux Sprints Fang et Numérisation.",
-      en: "Submit an open dataset, model, or project (text, voice, image, document, video), request a workshop or local deployment, or contribute to our Fang and Digitization Sprints.",
+      fr: "Déposez un jeu de données, modèle ou projet ouvert (texte, voix, image, document, vidéo), demandez une formation ou un déploiement privé, ou contribuez aux Sprints Fang et Numérisation.",
+      en: "Submit an open dataset, model, or project (text, voice, image, document, video), request a workshop or private deployment, or contribute to our Fang and Digitization Sprints.",
     },
   },
 } as const;

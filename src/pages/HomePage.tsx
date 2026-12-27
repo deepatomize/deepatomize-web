@@ -218,8 +218,10 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
               </div>
 
               <div className="space-y-2.5">
-                <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#22D3EE] sm:text-sm sm:tracking-[0.18em]">
-                  {SITE_CONFIG.brandName} · {SITE_CONFIG.slogan}
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] sm:text-sm sm:tracking-[0.18em]">
+                  <span className="text-[#60A5FA]">Deep</span>
+                  <span className="text-[#22D3EE]">Atomize</span>
+                  <span className="text-white/60"> · {SITE_CONFIG.slogan}</span>
                 </p>
                 <h1 className="font-display text-3xl font-semibold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[52px]">
                   {t(UI_TEXT.home.heroTitle)}
@@ -413,14 +415,14 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
 
                 <h3 className="font-display text-2xl font-bold leading-snug text-ink sm:text-3xl">
                   {locale === "fr"
-                    ? "Numérisation privée de documents papier (OCR local)"
-                    : "Private Paper Document Digitization (Local OCR)"}
+                    ? "Numérisation privée de documents papier (OCR)"
+                    : "Private Paper Document Digitization (OCR)"}
                 </h3>
 
                 <p className="text-base leading-relaxed text-muted">
                   {locale === "fr"
-                    ? "Un outil open-source et 100 % local pour transformer archives, cahiers scolaires, factures, actes civils et dossiers médicaux en fichiers numériques structurés et faciles à rechercher, sans envoyer vos pièces sur un cloud externe."
-                    : "A 100% local open-source tool turning paper archives, school notebooks, invoices, civil certificates, and medical files into structured searchable files without external cloud uploads."}
+                    ? "Un outil open-source et privé pour transformer archives, cahiers scolaires, factures, actes civils et dossiers médicaux en fichiers numériques structurés et faciles à rechercher sur ressources modestes, sans envoyer vos pièces sur un cloud externe."
+                    : "A private open-source tool turning paper archives, school notebooks, invoices, civil certificates, and medical files into structured searchable files on modest hardware, without external cloud uploads."}
                 </p>
 
                 <ul className="space-y-2.5 text-base text-ink">

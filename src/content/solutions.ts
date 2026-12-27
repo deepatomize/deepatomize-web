@@ -60,8 +60,8 @@ export const SOLUTIONS: SolutionItem[] = [
       en: "Private Paper Document Digitization",
     },
     description: {
-      fr: "Outil open-source et local pour lire, numériser et organiser vos documents papier (archives, cahiers scolaires, factures, actes civils, dossiers médicaux) sans jamais envoyer de pièces sensibles sur un cloud externe.",
-      en: "Local open-source tool to read, digitize, and organize paper records (archives, school notebooks, invoices, civil certificates, medical files) without ever uploading sensitive documents to external clouds.",
+      fr: "Outil open-source et privé pour lire, numériser et organiser vos documents papier (archives, cahiers scolaires, factures, actes civils, dossiers médicaux) sur ressources modestes, sans jamais envoyer de pièces sensibles sur un cloud externe.",
+      en: "Private open-source tool to read, digitize, and organize paper records (archives, school notebooks, invoices, civil certificates, medical files) on modest hardware, without ever uploading sensitive documents to external clouds.",
     },
     highlights: [
       {
