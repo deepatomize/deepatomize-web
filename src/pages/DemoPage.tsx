@@ -51,7 +51,7 @@ import {
   type StageTimingItem,
   type ToolCallItem,
 } from "../lib/api";
-import { probeProjectManifest, type LiveProjectManifest } from "../lib/registry";
+import { fetchProjectsRegistry, probeProjectManifest, type LiveProjectManifest } from "../lib/registry";
 
 const SS_SESSION_KEY = "da_lingala_chat_session_id";
 const LS_SESSION_KEY = "da_lingala_persisted_session_id";
@@ -517,11 +517,20 @@ export const DemoPage: React.FC = () => {
     urlToCheck = projectApiUrl,
     options?: { restoreSessionId?: string; hadPersisted?: boolean }
   ) => {
+    const targetUrl = (urlToCheck || "").trim().replace(/\/$/, "");
+    if (!targetUrl) {
+      setHealth(null);
+      setManifest(null);
+      setBackendLive(false);
+      setCheckingHealth(false);
+      return;
+    }
     setCheckingHealth(true);
     try {
+      // 45s timeout so scale-to-zero GPU backends (Cloud Run L4) have time to wake up cleanly
       const [h, m] = await Promise.all([
-        fetchHealth(3000, urlToCheck),
-        probeProjectManifest(urlToCheck, "/api/manifest", 2500),
+        fetchHealth(45000, targetUrl),
+        probeProjectManifest(targetUrl, "/api/manifest", 45000),
       ]);
       const isLive = Boolean(h.ready || h.status === "ok");
       setHealth(h);
@@ -531,9 +540,9 @@ export const DemoPage: React.FC = () => {
       if (isLive && options?.restoreSessionId && messagesRef.current.length === 0) {
         setRestoringSession(true);
         try {
-          const sess = await fetchSession(options.restoreSessionId, urlToCheck);
+          const sess = await fetchSession(options.restoreSessionId, targetUrl);
           if (sess && sess.turns.length > 0 && messagesRef.current.length === 0) {
-            const hydrated = sessionTurnsToMessages(sess.turns, urlToCheck, sess.persisted);
+            const hydrated = sessionTurnsToMessages(sess.turns, targetUrl, sess.persisted);
             setMessages(hydrated);
             if (sess.pivot_lang === "eng_Latn" || sess.pivot_lang === "fra_Latn") {
               setPivotLang(sess.pivot_lang);
@@ -564,10 +573,33 @@ export const DemoPage: React.FC = () => {
   };
 
   useEffect(() => {
-    void checkBackend(projectApiUrl, {
-      restoreSessionId: initialSessionRef.current?.sessionId,
-      hadPersisted: initialSessionRef.current?.hadPersisted,
-    });
+    let active = true;
+    const init = async () => {
+      let resolvedUrl = (SITE_CONFIG.lingalaApiUrl || "").trim().replace(/\/$/, "");
+      if (!resolvedUrl) {
+        try {
+          const projects = await fetchProjectsRegistry();
+          const voiceProj = projects.find((p) => p.id === "lingala-sts-pipeline");
+          if (voiceProj?.apiUrl) {
+            resolvedUrl = voiceProj.apiUrl.trim().replace(/\/$/, "");
+          }
+        } catch {
+          // ignore registry lookup failure
+        }
+      }
+      if (!active) return;
+      if (resolvedUrl && resolvedUrl !== projectApiUrl) {
+        setProjectApiUrl(resolvedUrl);
+      }
+      await checkBackend(resolvedUrl, {
+        restoreSessionId: initialSessionRef.current?.sessionId,
+        hadPersisted: initialSessionRef.current?.hadPersisted,
+      });
+    };
+    void init();
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1126,8 +1158,8 @@ export const DemoPage: React.FC = () => {
               <span>
                 {checkingHealth
                   ? locale === "fr"
-                    ? "Vérification..."
-                    : "Checking..."
+                    ? "Connexion / réveil GPU..."
+                    : "Connecting / waking GPU..."
                   : backendLive
                   ? `${t(UI_TEXT.demo.liveBadge)}${manifest ? ` · v${manifest.version}` : ""}`
                   : t(UI_TEXT.demo.offlineBadge)}
