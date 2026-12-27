@@ -237,19 +237,46 @@ export interface TranscribeOptions {
   apiBase?: string;
 }
 
+const RETRYABLE_COLD_START_STATUSES = new Set([500, 502, 503, 504]);
+
+async function fetchWithColdStartRetry(
+  url: string,
+  makeInit: () => RequestInit,
+  retries = 1,
+  delayMs = 2500
+): Promise<Response> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, makeInit());
+      if (RETRYABLE_COLD_START_STATUSES.has(res.status) && attempt < retries) {
+        await new Promise((r) => setTimeout(r, delayMs));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, delayMs));
+        continue;
+      }
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("Cold-start network error");
+}
+
 export async function transcribeAudio(
   blob: Blob,
   options: TranscribeOptions = {}
 ): Promise<TranscribeResponse> {
-  const fd = new FormData();
-  fd.append("file", blob, options.filename ?? "recording.webm");
-  fd.append("consent_save_audio", options.consentSaveAudio ? "true" : "false");
-  if (options.sessionId && isValidSessionId(options.sessionId)) {
-    fd.append("session_id", options.sessionId);
-  }
-  const res = await fetch(resolveApiUrl("/api/transcribe", options.apiBase), {
-    method: "POST",
-    body: fd,
+  const res = await fetchWithColdStartRetry(resolveApiUrl("/api/transcribe", options.apiBase), () => {
+    const fd = new FormData();
+    fd.append("file", blob, options.filename ?? "recording.webm");
+    fd.append("consent_save_audio", options.consentSaveAudio ? "true" : "false");
+    if (options.sessionId && isValidSessionId(options.sessionId)) {
+      fd.append("session_id", options.sessionId);
+    }
+    return { method: "POST", body: fd };
   });
   return parseJsonOrThrow<TranscribeResponse>(res);
 }
@@ -291,11 +318,12 @@ export async function respondText(
   if (options.asrBackend) {
     body.asr_backend = options.asrBackend;
   }
-  const res = await fetch(resolveApiUrl("/api/respond", options.apiBase), {
+  const serialized = JSON.stringify(body);
+  const res = await fetchWithColdStartRetry(resolveApiUrl("/api/respond", options.apiBase), () => ({
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+    body: serialized,
+  }));
   return parseJsonOrThrow<RespondResponse>(res);
 }
 
