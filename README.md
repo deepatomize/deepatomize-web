@@ -8,7 +8,7 @@ Standalone, modular web portal for **DeepAtomize** (React 19 + TypeScript + Vite
 
 - **Broad AI Vision**: covers LLMs & Agents, Vision & Multimodal, Document Digitization (OCR), Speech & Underrepresented Languages, and Data/Video.
 - **Multi-Task Benchmarks Observatory (`/publications`)**: neutral, LiveBench-inspired leaderboards across 7 AI tasks (`LLM`, `Vision`, `OCR`, `ASR`, `Translation`, `TTS`, `Agents/STS`) plus a community dataset catalog with sortable metrics, resource footprints, and licenses.
-- **Demonstrator #1 — Lingala Multi-Turn Voice Chat (`/demo`)**: live speech & text interface connected to [`lingala-sts-pipeline`](https://github.com/deepatomize/lingala-sts-pipeline) with graceful pre-computed offline fallback when the GPU backend is sleeping.
+- **Demonstrator #1 — Lingala Multi-Turn Voice Chat (`/demo`)**: live speech & text interface connected to [`lingala-speech-to-speech`](https://github.com/deepatomize/lingala-speech-to-speech) with graceful pre-computed offline fallback when the GPU backend is sleeping.
 - **Community Hub, Courses & Open Collaboration (`/hub`, `/courses`, `/solutions`, `/collaborate`, `/submit`, `/privacy`)**: bilingual **FR / EN**, Light & Dark themes (**P2 · Cobalt & Cyan**).
 
 ## Detached Plug-and-Play Architecture
