@@ -1,0 +1,182 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* P2 · Cobalt & Cyan — High-Contrast Research Day Mode (WCAG AA/AAA) */
+  --bg-canvas: 248 250 252;     /* #F8FAFC crisp bright slate */
+  --bg-surface: 255 255 255;    /* #FFFFFF pure crisp white */
+  --bg-elevated: 226 232 240;   /* #E2E8F0 clean blue-slate tint */
+  --text-ink: 9 15 29;          /* #090F1D deep crisp ink (>17:1 on white) */
+  --text-muted: 51 65 85;       /* #334155 strong slate 700 (~9.5:1 on white) */
+  --border-line: 203 213 225;   /* #CBD5E1 defined hairline border */
+  --accent-forest: 30 64 175;   /* #1E40AF deep Cobalt Primary (8.6:1 on white) */
+  --accent-teal: 14 116 144;    /* #0E7490 deep Cyan Secondary (5.4:1 on white) */
+  --accent-ochre: 180 83 9;     /* #B45309 deep Amber Accent (5.0:1 on white) */
+}
+
+.dark {
+  /* P2 · Cobalt & Cyan — Deep Midnight Cobalt Night Mode */
+  --bg-canvas: 7 13 25;         /* #070D19 deep cobalt-obsidian */
+  --bg-surface: 15 25 46;       /* #0F192E elevated midnight navy */
+  --bg-elevated: 23 38 69;      /* #172645 deep navy slate */
+  --text-ink: 241 245 249;      /* #F1F5F9 crisp night white */
+  --text-muted: 148 163 184;    /* #94A3B8 balanced night muted */
+  --border-line: 30 48 80;      /* #1E3050 cobalt hairline */
+  --accent-forest: 59 130 246;  /* #3B82F6 Luminous Cobalt */
+  --accent-teal: 34 211 238;    /* #22D3EE Luminous Electric Cyan */
+  --accent-ochre: 251 191 36;   /* #FBBF24 Luminous Amber Gold */
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply font-sans text-base leading-relaxed text-ink bg-canvas;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.022em;
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .bg-dot-grid {
+    background-image: radial-gradient(rgb(var(--border-line) / 0.85) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .bg-dot-grid-hero {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+
+  /* Deep atmospheric Cobalt & Cyan band */
+  .band-sovereign {
+    background: radial-gradient(circle at 80% 24%, rgba(34, 211, 238, 0.24), transparent 46%),
+      radial-gradient(circle at 14% 85%, rgba(245, 158, 11, 0.14), transparent 42%),
+      linear-gradient(135deg, #060e22 0%, #0e234e 55%, #081530 100%);
+  }
+
+  .dark .band-sovereign {
+    background: radial-gradient(circle at 80% 24%, rgba(34, 211, 238, 0.2), transparent 46%),
+      radial-gradient(circle at 14% 85%, rgba(251, 191, 36, 0.12), transparent 42%),
+      linear-gradient(135deg, #040917 0%, #0b1b3e 55%, #060f26 100%);
+  }
+
+  .card-atom {
+    @apply rounded-3xl border border-line bg-surface shadow-[0_1px_2px_rgba(9,15,29,0.05),0_8px_24px_-12px_rgba(9,15,29,0.08)] transition-[transform,border-color,box-shadow] duration-200 dark:shadow-none;
+  }
+
+  .card-atom-hover {
+    @apply card-atom hover:-translate-y-1 hover:border-forest/60 hover:shadow-[0_10px_30px_-10px_rgba(30,64,175,0.14)] dark:hover:shadow-forest/10;
+  }
+
+  .btn-pill-primary {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-full bg-forest px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-forest/20 transition-all hover:-translate-y-0.5 hover:bg-forest/90;
+  }
+
+  .btn-pill-luminous {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-full bg-[#22D3EE] px-7 py-3.5 text-base font-semibold text-[#041A24] shadow-lg shadow-[#22D3EE]/25 transition-all hover:-translate-y-0.5 hover:bg-[#3CE0F8];
+  }
+
+  .btn-pill-ochre {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-full bg-ochre px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-ochre/20 transition-all hover:-translate-y-0.5 hover:bg-ochre/90;
+  }
+
+  .btn-pill-outline {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-full border border-line bg-surface px-7 py-3.5 text-base font-semibold text-ink transition-all hover:-translate-y-0.5 hover:border-forest/60 hover:text-forest;
+  }
+}
+
+@keyframes orbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-orbit-slow {
+  animation: orbitSlow 30s linear infinite;
+  transform-origin: center;
+}
+
+.animate-orbit-reverse {
+  animation: orbitReverse 22s linear infinite;
+  transform-origin: center;
+}
+
+.animate-wave-bar {
+  animation: waveBar 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.rail-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--border-line)) transparent;
+}
+
+.rail-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.rail-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rail-scroll::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--border-line));
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orbit-slow,
+  .animate-orbit-reverse,
+  .animate-wave-bar,
+  .animate-fade-up {
+    animation: none !important;
+  }
+}
