@@ -60,18 +60,13 @@ const MAX_RECORD_SECONDS = 15;
 const FOLLOW_UP_SUGGESTIONS = [
   {
     ln: "Limbolá na mokuse mpe na maloba ya pete.",
-    hintFr: "Plus simple & court",
-    hintEn: "Shorter & simpler",
+    shortFr: "Plus simple",
+    shortEn: "Simpler",
   },
   {
-    ln: "Pesa ngai ndakisa ya mokolo na mokolo.",
-    hintFr: "Donner un exemple",
-    hintEn: "Give an example",
-  },
-  {
-    ln: "Mpe mpo na bana mike, nasala nini?",
-    hintFr: "Et pour les enfants ?",
-    hintEn: "And for children?",
+    ln: "Pesa ngai ndakisa moko.",
+    shortFr: "Un exemple",
+    shortEn: "An example",
   },
 ] as const;
 
@@ -449,6 +444,7 @@ export const DemoPage: React.FC = () => {
   // - Raw voice audio: OFF by default (explicit opt-in + zero-cloning guarantee)
   const [consentSaveAudio, setConsentSaveAudio] = useState<boolean>(false);
   const [consentSaveChat, setConsentSaveChat] = useState<boolean>(true);
+  const [showMobileConsentDetails, setShowMobileConsentDetails] = useState<boolean>(false);
 
   // Empty-state example dropdown
   const [showAllPresets, setShowAllPresets] = useState<boolean>(false);
@@ -1727,43 +1723,42 @@ export const DemoPage: React.FC = () => {
           )}
         </div>
 
-        {/* 1-Click Multi-Turn Follow-Up Chips (live mode, active conversation) */}
+        {/* Ultra-Compact 1-Line Multi-Turn Follow-Up Chips (live mode, active conversation) */}
         {backendLive && messages.length > 0 && !busy && !recording && (
-          <div className="border-t border-line bg-canvas/70 px-4 py-2 sm:px-6">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="mr-1 font-mono text-[11px] font-semibold text-muted">
-                {locale === "fr" ? "Relancer :" : "Follow up:"}
+          <div className="border-t border-line bg-canvas/70 px-3 py-1.5 sm:px-6">
+            <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px]">
+              <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wide text-muted">
+                {locale === "fr" ? "Relance :" : "Follow up:"}
               </span>
               {FOLLOW_UP_SUGGESTIONS.map((s) => (
                 <button
                   key={s.ln}
                   type="button"
+                  title={s.ln}
                   onClick={() => void handleSendText(s.ln)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 font-medium text-ink transition-colors hover:border-forest hover:text-forest"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 font-medium text-ink transition-colors hover:border-forest hover:text-forest"
                 >
-                  <span>« {s.ln} »</span>
-                  <span className="hidden text-[11px] text-muted sm:inline">
-                    ({locale === "fr" ? s.hintFr : s.hintEn})
-                  </span>
+                  <span>{locale === "fr" ? s.shortFr : s.shortEn}</span>
+                  <span className="hidden text-[10px] italic text-muted md:inline">· « {s.ln} »</span>
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {/* Offline Quick Examples Strip (only when offline & conversation already started) */}
+        {/* Offline Quick Examples Strip (compact single scrollable row when offline) */}
         {!backendLive && messages.length > 0 && (
-          <div className="border-t border-line bg-canvas/70 px-4 py-2.5 sm:px-6">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="mr-1 font-semibold text-muted">
-                {locale === "fr" ? "Autres exemples :" : "More examples:"}
+          <div className="border-t border-line bg-canvas/70 px-3 py-1.5 sm:px-6">
+            <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px]">
+              <span className="shrink-0 font-semibold text-muted">
+                {locale === "fr" ? "Exemples :" : "Examples:"}
               </span>
               {DEMO_PRESETS.map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   onClick={() => handleSelectPreset(p)}
-                  className="rounded-full border border-line bg-surface px-3 py-1 font-medium text-ink transition-colors hover:border-forest hover:text-forest"
+                  className="shrink-0 rounded-full border border-line bg-surface px-2.5 py-0.5 font-medium text-ink transition-colors hover:border-forest hover:text-forest"
                 >
                   {t(p.label)}
                 </button>
@@ -1871,90 +1866,75 @@ export const DemoPage: React.FC = () => {
             </button>
           </form>
 
-          {/* Compact 2-Column Sharing Preferences Panel (Mobile / Tablet only — Desktop uses Sticky Right Rail) */}
-          <div className="mt-3 grid gap-2 border-t border-line/70 pt-3 text-xs md:grid-cols-2 lg:hidden">
-            {/* 1. Anonymized text exchanges — ON by default & highlighted */}
-            <div
-              className={`rounded-2xl border px-3 py-2.5 transition-colors ${
-                consentSaveChat
-                  ? "border-forest/40 bg-forest/5"
-                  : "border-line bg-canvas/80"
-              }`}
-            >
-              <label className="flex cursor-pointer items-start gap-2.5 select-none">
-                <input
-                  type="checkbox"
-                  checked={consentSaveChat}
-                  onChange={(e) => {
-                    const next = e.target.checked;
-                    setConsentSaveChat(next);
-                    persistSessionStorage(sessionId, next && messages.length > 0);
-                  }}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-line accent-forest"
+          {/* Ultra-Compact Sharing Preferences Strip (Mobile / Tablet only — Laptop/Desktop uses Sticky Right Rail with full details) */}
+          <div className="mt-2.5 space-y-2 border-t border-line/70 pt-2.5 text-xs lg:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors select-none ${
+                    consentSaveChat
+                      ? "border-forest/45 bg-forest/10 text-forest"
+                      : "border-line bg-canvas text-muted"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={consentSaveChat}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setConsentSaveChat(next);
+                      persistSessionStorage(sessionId, next && messages.length > 0);
+                    }}
+                    className="h-3.5 w-3.5 rounded accent-forest"
+                  />
+                  <span>{locale === "fr" ? "Échanges anonymisés" : "Anonymized chat"}</span>
+                </label>
+
+                <label
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors select-none ${
+                    consentSaveAudio
+                      ? "border-tealbrand/45 bg-tealbrand/10 text-tealbrand"
+                      : "border-line bg-canvas text-muted"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={consentSaveAudio}
+                    onChange={(e) => setConsentSaveAudio(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded accent-tealbrand"
+                  />
+                  <span>{locale === "fr" ? "Voix (0 clonage)" : "Voice (0 cloning)"}</span>
+                </label>
+              </div>
+
+              <button
+                type="button"
+                aria-expanded={showMobileConsentDetails}
+                onClick={() => setShowMobileConsentDetails((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-muted transition-colors hover:text-forest"
+              >
+                <span>{locale === "fr" ? "Détails" : "Details"}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${showMobileConsentDetails ? "rotate-180" : ""}`}
                 />
-                <span className="min-w-0 flex-1 space-y-1">
-                  <span className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-ink">{t(UI_TEXT.demo.consentChat)}</span>
-                    <span
-                      className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                        consentSaveChat
-                          ? "border-forest/40 bg-forest/15 text-forest"
-                          : "border-line bg-surface text-muted"
-                      }`}
-                    >
-                      {consentSaveChat
-                        ? t(UI_TEXT.demo.consentChatActiveBadge)
-                        : t(UI_TEXT.demo.consentChatOffBadge)}
-                    </span>
-                  </span>
-                  <span className="block text-[11px] leading-relaxed text-muted">
-                    {t(UI_TEXT.demo.consentChatHint)}
-                  </span>
-                </span>
-              </label>
+              </button>
             </div>
 
-            {/* 2. Raw voice audio — OFF by default (opt-in + zero-cloning guarantee) */}
-            <div
-              className={`rounded-2xl border px-3 py-2.5 transition-colors ${
-                consentSaveAudio
-                  ? "border-tealbrand/45 bg-tealbrand/5"
-                  : "border-line bg-canvas/60"
-              }`}
-            >
-              <label className="flex cursor-pointer items-start gap-2.5 select-none">
-                <input
-                  type="checkbox"
-                  checked={consentSaveAudio}
-                  onChange={(e) => setConsentSaveAudio(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-line accent-tealbrand"
-                />
-                <span className="min-w-0 flex-1 space-y-1">
-                  <span className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-medium text-ink">{t(UI_TEXT.demo.consentAudio)}</span>
-                    <span
-                      className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                        consentSaveAudio
-                          ? "border-tealbrand/40 bg-tealbrand/15 text-tealbrand"
-                          : "border-line bg-surface text-muted"
-                      }`}
-                    >
-                      {consentSaveAudio
-                        ? locale === "fr"
-                          ? "Audio activé"
-                          : "Audio enabled"
-                        : locale === "fr"
-                        ? "Optionnel · 0 clonage"
-                        : "Optional · 0 cloning"}
-                    </span>
+            {showMobileConsentDetails && (
+              <div className="space-y-2 rounded-2xl border border-line bg-canvas/85 p-3 text-[11px] leading-relaxed text-muted animate-fade-up">
+                <p>
+                  <span className="font-semibold text-ink">{t(UI_TEXT.demo.consentChat)} :</span>{" "}
+                  {t(UI_TEXT.demo.consentChatHint)}
+                </p>
+                <p className="flex items-start gap-1.5">
+                  <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-tealbrand" />
+                  <span>
+                    <span className="font-semibold text-ink">{t(UI_TEXT.demo.consentAudio)} :</span>{" "}
+                    {t(UI_TEXT.demo.consentAudioNoClone)}
                   </span>
-                  <span className="inline-flex items-start gap-1 text-[11px] leading-relaxed text-muted">
-                    <Shield className="mt-0.5 h-3 w-3 shrink-0 text-tealbrand" />
-                    <span>{t(UI_TEXT.demo.consentAudioNoClone)}</span>
-                  </span>
-                </span>
-              </label>
-            </div>
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
