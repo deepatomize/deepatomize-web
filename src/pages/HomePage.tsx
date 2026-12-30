@@ -351,7 +351,7 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
               <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full bg-forest px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-white sm:text-sm">
-                    SPRINT 1 · LIVE V1.3
+                    SPRINT 1 · LIVE V1.4
                   </span>
                   <span className="font-mono text-sm font-semibold text-forest">
                     {locale === "fr" ? "Voix & Autonomie" : "Voice & Autonomy"}
@@ -366,8 +366,8 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
 
                 <p className="text-base leading-relaxed text-muted">
                   {locale === "fr"
-                    ? "Conçu pour permettre à un parent ou citoyen de suivre la scolarité de ses enfants, comprendre des symptômes de santé ou réaliser ses démarches en toute autonomie. La V1.3 intègre le chat multi-tour et notre traduction Lingala spécialisée ; la V2 prépare le Fang."
-                    : "Built so any parent or citizen can follow their child's schooling, check health symptoms, or handle civic steps autonomously. V1.3 ships multi-turn chat and our specialized Lingala translator; V2 expands to Fang."}
+                    ? "Conçu pour permettre à un parent ou citoyen de suivre la scolarité de ses enfants, comprendre des symptômes de santé ou réaliser ses démarches en toute autonomie. La V1.4 intègre le chat multi-tour et notre traduction Lingala spécialisée ; la V2 prépare le Fang."
+                    : "Built so any parent or citizen can follow their child's schooling, check health symptoms, or handle civic steps autonomously. V1.4 ships multi-turn chat and our specialized Lingala translator; V2 expands to Fang."}
                 </p>
 
                 <ul className="space-y-2.5 text-base text-ink">
@@ -393,7 +393,7 @@ export const HomePage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNavi
               <div className="flex flex-wrap gap-3 pt-2">
                 <button type="button" onClick={() => onNavigate("demo")} className="btn-pill-primary">
                   <Sparkles className="h-4 w-4" />
-                  <span>{locale === "fr" ? "Tester la démo V1.3" : "Open V1.3 Demo"}</span>
+                  <span>{locale === "fr" ? "Tester la démo V1.4" : "Open V1.4 Demo"}</span>
                 </button>
                 <button type="button" onClick={() => onNavigate("collaborate")} className="btn-pill-outline">
                   <span>{locale === "fr" ? "Rejoindre V2 Fang" : "Join V2 Fang"}</span>

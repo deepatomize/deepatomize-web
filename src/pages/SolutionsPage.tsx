@@ -169,7 +169,7 @@ export const SolutionsPage: React.FC<{ onNavigate: (p: PageId) => void }> = ({ o
                   <>
                     <button type="button" onClick={() => onNavigate("demo")} className="btn-pill-primary !px-5 !py-2.5 !text-sm">
                       <Sparkles className="h-4 w-4" />
-                      <span>{locale === "fr" ? "Ouvrir la démo V1.3" : "Open V1.3 Demo"}</span>
+                      <span>{locale === "fr" ? "Ouvrir la démo V1.4" : "Open V1.4 Demo"}</span>
                     </button>
                     <button type="button" onClick={() => onNavigate("publications")} className="btn-pill-outline !px-5 !py-2.5 !text-sm">
                       {locale === "fr" ? "Voir les benchmarks" : "View benchmarks"}

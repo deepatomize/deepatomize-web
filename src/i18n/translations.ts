@@ -35,8 +35,8 @@ export const UI_TEXT = {
     ctaHub: { fr: "Explorer DeepAtomize Hub", en: "Explore DeepAtomize Hub" },
     ctaSubmit: { fr: "Déposer sur le Hub", en: "Submit to Hub" },
     metricsTitle: {
-      fr: "Démonstrateur #1 (preuve de faisabilité sur GPU 8 Go) — Assistant vocal Lingala V1.3",
-      en: "Demonstrator #1 (8 GB GPU feasibility proof) — Lingala Voice Assistant V1.3",
+      fr: "Démonstrateur #1 (preuve de faisabilité sur GPU 8 Go) — Assistant vocal Lingala V1.4",
+      en: "Demonstrator #1 (8 GB GPU feasibility proof) — Lingala Voice Assistant V1.4",
     },
     metricsLink: { fr: "Explorer l'Observatoire Benchmarks", en: "Explore Benchmarks Observatory" },
     axesEyebrow: { fr: "Vision globale · Toute l'IA, atomisée", en: "Broad Vision · All AI, Atomized" },
@@ -63,10 +63,21 @@ export const UI_TEXT = {
     },
   },
   demo: {
-    title: { fr: "Démonstrateur #1 — Assistant Vocal Lingala", en: "Demonstrator #1 — Lingala Voice Assistant" },
+    title: { fr: "Assistant Vocal Lingala", en: "Lingala Voice Assistant" },
     subtitle: {
-      fr: "Preuve de faisabilité d'une chaîne IA atomisée (transcription, traduction spécialisée, agent multi-tour, synthèse vocale) tournant sur un seul GPU 8 Go.",
-      en: "Feasibility proof of an atomized AI pipeline (transcription, specialized translation, multi-turn agent, voice synthesis) running on a single 8 GB GPU.",
+      fr: "Parlez ou écrivez en Lingala : transcription, réponse et génération audio 100 % open-source.",
+      en: "Speak or write in Lingala: 100% open-source transcription, answers, and audio generation.",
+    },
+    chooseModeHeading: {
+      fr: "Choisir le mode de conversation",
+      en: "Choose conversation mode",
+    },
+    detailsShort: { fr: "Détails", en: "Details" },
+    questionIdeas: { fr: "Idées de questions", en: "Question ideas" },
+    privacyDetails: { fr: "Confidentialité", en: "Privacy" },
+    advancedServerTitle: {
+      fr: "Options avancées & serveur",
+      en: "Advanced options & server",
     },
     newChat: { fr: "Nouvelle conversation", en: "New conversation" },
     deleteChat: { fr: "Effacer", en: "Delete" },
@@ -82,9 +93,38 @@ export const UI_TEXT = {
     },
     recordStart: { fr: "Parler", en: "Speak" },
     recordStop: { fr: "Stop", en: "Stop" },
+    micTextOnlyShort: { fr: "Texte seul", en: "Text only" },
     inputPlaceholder: {
       fr: "Écrivez en Lingala (Entrée pour envoyer, Maj+Entrée pour nouvelle ligne)...",
       en: "Write in Lingala (Enter to send, Shift+Enter for a new line)...",
+    },
+    inputPlaceholderFr: {
+      fr: "Écrivez en français (mode texte seul, sans audio)...",
+      en: "Write in French (text-only mode, no audio)...",
+    },
+    inputPlaceholderEn: {
+      fr: "Écrivez en anglais (mode texte seul, sans audio)...",
+      en: "Write in English (text-only mode, no audio)...",
+    },
+    inputPlaceholderConfirm: {
+      fr: "Répondez Oui ou Non, ou écrivez en Lingala...",
+      en: "Reply Yes or No, or write in Lingala...",
+    },
+    textOnlyFrPill: {
+      fr: "Mode texte · Français (sans audio)",
+      en: "Text mode · French (no audio)",
+    },
+    textOnlyEnPill: {
+      fr: "Mode texte · Anglais (sans audio)",
+      en: "Text mode · English (no audio)",
+    },
+    returnToLingala: {
+      fr: "Revenir en vocal Lingala",
+      en: "Back to Lingala voice",
+    },
+    micDisabledTextOnly: {
+      fr: "Micro désactivé en mode texte seul (la voix est dédiée au Lingala). Cliquez sur « Revenir en vocal Lingala » pour réactiver le micro.",
+      en: "Microphone disabled in text-only mode (voice is dedicated to Lingala). Click 'Back to Lingala voice' to re-enable it.",
     },
     sendBtn: { fr: "Envoyer", en: "Send" },
     presetsLabel: { fr: "Idées pour démarrer la conversation :", en: "Quick ideas to start chatting:" },
@@ -116,9 +156,10 @@ export const UI_TEXT = {
       fr: "Désactivé",
       en: "Off",
     },
-    stageAsr: { fr: "Transcription ASR", en: "ASR Transcription" },
-    stageAgent: { fr: "Réflexion Agent", en: "Agent Reasoning" },
-    stageTts: { fr: "Synthèse vocale TTS", en: "TTS Voice Synthesis" },
+    stageAsr: { fr: "Transcription", en: "Transcription" },
+    stageAgent: { fr: "Réponse", en: "Answer" },
+    stageTts: { fr: "Génération audio", en: "Audio generation" },
+    generatingAudio: { fr: "Génération audio en cours...", en: "Generating audio..." },
     audioSavedBadge: { fr: "Audio conservé (opt-in)", en: "Audio saved (opt-in)" },
     techDetails: { fr: "Détails techniques", en: "Technical details" },
     feedbackPrompt: { fr: "Évaluer cette réponse :", en: "Rate this reply:" },

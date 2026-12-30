@@ -73,6 +73,41 @@ export interface StageTimingItem {
   extra?: Record<string, unknown>;
 }
 
+export type SessionMode =
+  | "lingala_voice"
+  | "awaiting_lang_confirm"
+  | "text_only_fr"
+  | "text_only_en";
+
+export type SessionModeOverride = "lingala_voice" | "text_only_fr" | "text_only_en";
+export type ResponseLang = "ln" | "fr" | "en";
+export type DetectedInputLang = "ln" | "fr" | "en" | "unknown";
+
+export interface ConfirmationPrompt {
+  target_lang: "fr" | "en" | "fr_en";
+  target_mode: "text_only_fr" | "text_only_en";
+  yes_label: string;
+  no_label: string;
+  yes_value: string;
+  no_value: string;
+  alt_yes_label?: string;
+  alt_yes_value?: string;
+}
+
+export interface RespondRequest {
+  text: string;
+  intranet_only?: boolean;
+  pivot_lang?: "eng_Latn" | "fra_Latn";
+  session_id?: string | null;
+  consent_save_chat?: boolean;
+  input_source?: "text" | "voice";
+  audio_contribution_id?: number | null;
+  asr_latency_ms?: number | null;
+  asr_backend?: string | null;
+  session_mode_override?: SessionModeOverride | null;
+  asr_detected_language?: string | null;
+}
+
 export interface RespondResponse {
   session_id: string | null;
   turn_index: number;
@@ -95,6 +130,12 @@ export interface RespondResponse {
   source_leaks: string[];
   stages: StageTimingItem[];
   total_latency_ms: number;
+  session_mode?: SessionMode;
+  response_lang?: ResponseLang;
+  tts_enabled?: boolean;
+  voice_input_enabled?: boolean;
+  detected_input_lang?: DetectedInputLang;
+  confirmation_prompt?: ConfirmationPrompt | null;
 }
 
 export interface SessionTurn {
@@ -140,6 +181,10 @@ export interface SessionResponse {
   pivot_lang: string;
   intranet_only: boolean;
   persisted: boolean;
+  session_mode?: SessionMode;
+  tts_enabled?: boolean;
+  voice_input_enabled?: boolean;
+  confirmation_prompt?: ConfirmationPrompt | null;
   turns: SessionTurn[];
 }
 
@@ -290,6 +335,8 @@ export interface RespondOptions {
   audioContributionId?: number | null;
   asrLatencyMs?: number | null;
   asrBackend?: string | null;
+  sessionModeOverride?: SessionModeOverride | null;
+  asrDetectedLanguage?: string | null;
   apiBase?: string;
 }
 
@@ -317,6 +364,16 @@ export async function respondText(
   }
   if (options.asrBackend) {
     body.asr_backend = options.asrBackend;
+  }
+  if (
+    options.sessionModeOverride === "lingala_voice" ||
+    options.sessionModeOverride === "text_only_fr" ||
+    options.sessionModeOverride === "text_only_en"
+  ) {
+    body.session_mode_override = options.sessionModeOverride;
+  }
+  if (typeof options.asrDetectedLanguage === "string" && options.asrDetectedLanguage.trim()) {
+    body.asr_detected_language = options.asrDetectedLanguage.trim();
   }
   const serialized = JSON.stringify(body);
   const res = await fetchWithColdStartRetry(resolveApiUrl("/api/respond", options.apiBase), () => ({

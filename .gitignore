@@ -6,3 +6,4 @@ dist/
 *.log
 tsconfig.tsbuildinfo
 GEMINI.md
+AGENT_MEMORY.md

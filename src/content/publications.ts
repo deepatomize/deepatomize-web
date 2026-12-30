@@ -18,7 +18,7 @@ export const PUBLICATIONS: PublicationItem[] = [
   {
     id: "ttt-lora-v1",
     axis: "voice",
-    statusBadge: { fr: "Mesuré · V1.3 Déployé", en: "Measured · V1.3 Live" },
+    statusBadge: { fr: "Mesuré · V1.4 Déployé", en: "Measured · V1.4 Live" },
     tag: { fr: "Axe Voix & Langues · Note #01", en: "Voice & Languages Axis · Note #01" },
     date: "2026-12",
     title: {

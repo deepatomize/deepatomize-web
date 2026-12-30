@@ -46,7 +46,7 @@ const FALLBACK_PROJECTS: RegistryProject[] = [
     sprint: "Sprint 1",
     category: "voice",
     status: "live",
-    version: "1.3.0",
+    version: "1.4.0",
     modalities: ["voice", "text"],
     repoUrl: "https://github.com/deepatomize/lingala-speech-to-speech",
     apiUrl: SITE_CONFIG.lingalaApiUrl,
@@ -67,7 +67,7 @@ const FALLBACK_PROJECTS: RegistryProject[] = [
     },
   },
   {
-    id: "local-doc-ocr",
+    id: "doc-ocr",
     sprint: "Sprint 2",
     category: "ocr",
     status: "upcoming",
@@ -93,7 +93,7 @@ function overrideApiUrl(project: RegistryProject): string {
   if (project.id === "lingala-sts-pipeline" && SITE_CONFIG.lingalaApiUrl) {
     return SITE_CONFIG.lingalaApiUrl;
   }
-  if (project.id === "local-doc-ocr" && SITE_CONFIG.ocrApiUrl) {
+  if (project.id === "doc-ocr" && SITE_CONFIG.ocrApiUrl) {
     return SITE_CONFIG.ocrApiUrl;
   }
   return (project.apiUrl || "").replace(/\/$/, "");

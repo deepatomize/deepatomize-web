@@ -26,7 +26,7 @@ export const HUB_ITEMS: HubItem[] = [
     name: "deepatomize/lingala-speech-to-speech",
     domainTag: { fr: "Voix · Lingala", en: "Voice · Lingala" },
     task: { fr: "Assistant vocal multi-tour (Sprint 1)", en: "Multi-Turn Voice Assistant (Sprint 1)" },
-    status: { fr: "En ligne · V1.3", en: "Live · V1.3" },
+    status: { fr: "En ligne · V1.4", en: "Live · V1.4" },
     highlight: true,
     description: {
       fr: "Assistant vocal 100 % open-source sur GPU 8 Go : transcription vocale, traduction spécialisée en Lingala, conversation multi-tour et génération audio (prochaine langue : Fang).",
@@ -44,7 +44,7 @@ export const HUB_ITEMS: HubItem[] = [
     name: "deepatomize/nllb-200-lin-lora-v1",
     domainTag: { fr: "Traduction · Lingala", en: "Translation · Lingala" },
     task: { fr: "Traducteur Lingala spécialisé (LoRA v1)", en: "Specialized Lingala Translator (LoRA v1)" },
-    status: { fr: "Déployé · V1.3", en: "Deployed · V1.3" },
+    status: { fr: "Déployé · V1.4", en: "Deployed · V1.4" },
     highlight: true,
     description: {
       fr: "Adaptation LoRA de NLLB-200-600M sur 4 directions (Lingala ↔ Français/Anglais) à partir d'un corpus propre sans fuite, optimisée pour tourner sur ressources modestes (GPU 4–8 Go ou CPU).",
@@ -56,10 +56,10 @@ export const HUB_ITEMS: HubItem[] = [
     actionType: "publications",
   },
   {
-    id: "local-doc-ocr",
+    id: "doc-ocr",
     kind: "project",
     axis: "ocr",
-    name: "deepatomize/local-doc-ocr",
+    name: "deepatomize/doc-ocr",
     domainTag: { fr: "Documents · Numérisation", en: "Documents · Digitization" },
     task: { fr: "Numérisation privée de documents (Sprint 2)", en: "Private Document Digitization (Sprint 2)" },
     status: { fr: "Sprint 2 · En préparation", en: "Sprint 2 · Upcoming" },

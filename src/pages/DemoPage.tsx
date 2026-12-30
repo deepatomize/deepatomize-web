@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Activity,
   AlertTriangle,
+  ArrowRight,
   ArrowUpRight,
   Check,
   CheckCircle2,
@@ -11,9 +11,11 @@ import {
   Database,
   Download,
   Info,
+  Languages,
   Loader2,
   MessageSquarePlus,
   Mic,
+  MicOff,
   Pause,
   Pencil,
   Play,
@@ -46,7 +48,11 @@ import {
   sendFeedback,
   synthesizeText,
   transcribeAudio,
+  type ConfirmationPrompt,
   type HealthResponse,
+  type ResponseLang,
+  type SessionMode,
+  type SessionModeOverride,
   type SessionTurn,
   type StageTimingItem,
   type ToolCallItem,
@@ -77,6 +83,7 @@ interface AssistantChatMessage {
   createdAt: string;
   pendingStage?: ActiveStage;
   startedFromVoice?: boolean;
+  textOnlyMode?: boolean;
   error?: string | null;
   mainTextLn: string;
   finalLnText: string;
@@ -95,6 +102,9 @@ interface AssistantChatMessage {
   persisted?: boolean;
   intranetOnly?: boolean;
   pivotLang?: string;
+  responseLang?: ResponseLang;
+  ttsEnabled?: boolean;
+  confirmationPrompt?: ConfirmationPrompt | null;
   suggestedFollowUpLn?: string;
   suggestedFollowUpPivot?: string;
   audioUrl: string | null;
@@ -136,9 +146,39 @@ function readInitialSessionState(): { sessionId: string; hadPersisted: boolean }
   return { sessionId: fresh, hadPersisted: false };
 }
 
-function persistSessionStorage(sessionId: string, persistToLocal: boolean): void {
+function normalizeSessionMode(mode: unknown): SessionMode {
+  if (
+    mode === "lingala_voice" ||
+    mode === "awaiting_lang_confirm" ||
+    mode === "text_only_fr" ||
+    mode === "text_only_en"
+  ) {
+    return mode;
+  }
+  return "lingala_voice";
+}
+
+function renderInlineBold(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-ink">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function persistSessionStorage(sessionId: string, persistToLocal: boolean, privateMode = false): void {
   if (typeof window === "undefined") return;
   try {
+    if (privateMode) {
+      window.localStorage.removeItem(LS_SESSION_KEY);
+      return;
+    }
     window.sessionStorage.setItem(SS_SESSION_KEY, sessionId);
     if (persistToLocal) {
       window.localStorage.setItem(LS_SESSION_KEY, sessionId);
@@ -160,6 +200,20 @@ function friendlyRouteLabel(route: string, locale: "fr" | "en"): string {
       return locale === "fr" ? "Recherche Web" : "Web search";
     case "fast_time":
       return locale === "fr" ? "Date & Heure" : "Date & Time";
+    case "lang_confirm_prompt":
+      return locale === "fr" ? "Confirmation de langue" : "Language confirmation";
+    case "lang_switch_confirmed":
+      return locale === "fr" ? "Mode texte activé" : "Text-only mode enabled";
+    case "lang_switch_cancelled":
+    case "lang_switch_declined":
+      return locale === "fr" ? "Maintien vocal Lingala" : "Staying in Lingala voice";
+    case "lang_switch_lingala":
+    case "return_to_lingala":
+      return locale === "fr" ? "Retour vocal Lingala" : "Back to Lingala voice";
+    case "direct_text_fr":
+      return locale === "fr" ? "Réponse écrite · Français" : "Text answer · French";
+    case "direct_text_en":
+      return locale === "fr" ? "Réponse écrite · Anglais" : "Text answer · English";
     default:
       return locale === "fr" ? "Réponse directe" : "Direct answer";
   }
@@ -168,11 +222,11 @@ function friendlyRouteLabel(route: string, locale: "fr" | "en"): string {
 function friendlyStageLabel(stage: string, locale: "fr" | "en"): string {
   switch (stage) {
     case "asr":
-      return locale === "fr" ? "Transcription ASR" : "ASR Transcription";
+      return locale === "fr" ? "Transcription" : "Transcription";
     case "ttt_fwd":
       return locale === "fr" ? "Traduction (Lingala → pivot)" : "Translation (Lingala → pivot)";
     case "qa_llm":
-      return locale === "fr" ? "Raisonnement Agent (LLM)" : "Agent Reasoning (LLM)";
+      return locale === "fr" ? "Réponse (agent)" : "Agent reasoning";
     case "qa_tools":
       return locale === "fr" ? "Outils externes / locaux" : "Local / Web tools";
     case "speech_reformat":
@@ -182,7 +236,7 @@ function friendlyStageLabel(stage: string, locale: "fr" | "en"): string {
     case "ttt_bwd_display":
       return locale === "fr" ? "Traduction complète (pivot → Lingala)" : "Full translation (pivot → Lingala)";
     case "tts":
-      return locale === "fr" ? "Synthèse vocale TTS" : "TTS Synthesis";
+      return locale === "fr" ? "Génération audio" : "Audio generation";
     default:
       return stage;
   }
@@ -199,9 +253,60 @@ function formatTimer(seconds: number): string {
   return `0:${s.toString().padStart(2, "0")}`;
 }
 
-function sessionTurnsToMessages(turns: SessionTurn[], apiBase: string, persisted: boolean): ChatMessage[] {
+function inferConfirmationPromptFromTurn(turn: SessionTurn): ConfirmationPrompt {
+  const sample = `${turn.display_answer_ln || ""} ${turn.display_answer_pivot || ""}`.toLowerCase();
+  const hasFr =
+    sample.includes("en français") ||
+    sample.includes("français") ||
+    sample.includes("souhaitez-vous") ||
+    sample.includes("répondez **oui**");
+  const hasEn =
+    sample.includes("in english") ||
+    sample.includes("english text") ||
+    sample.includes("text-only") ||
+    sample.includes("would you like");
+  if (hasFr && hasEn) {
+    return {
+      target_lang: "fr_en",
+      target_mode: "text_only_fr",
+      yes_label: "Continuer en français (écrit)",
+      alt_yes_label: "Continue in English (text)",
+      no_label: "Rester en vocal Lingala",
+      yes_value: "Français",
+      alt_yes_value: "English",
+      no_value: "Non",
+    };
+  }
+  if (hasFr) {
+    return {
+      target_lang: "fr",
+      target_mode: "text_only_fr",
+      yes_label: "Continuer en français (écrit)",
+      no_label: "Rester en vocal Lingala",
+      yes_value: "Oui",
+      no_value: "Non",
+    };
+  }
+  return {
+    target_lang: "en",
+    target_mode: "text_only_en",
+    yes_label: "Continue in English (text)",
+    no_label: "Stay in Lingala voice",
+    yes_value: "Yes",
+    no_value: "No",
+  };
+}
+
+function sessionTurnsToMessages(
+  turns: SessionTurn[],
+  apiBase: string,
+  persisted: boolean,
+  restoredMode: SessionMode = "lingala_voice",
+  sessionConfirmationPrompt: ConfirmationPrompt | null = null
+): ChatMessage[] {
   const out: ChatMessage[] = [];
-  for (const turn of turns) {
+  for (let idx = 0; idx < turns.length; idx += 1) {
+    const turn = turns[idx];
     const ts = turn.created_at || new Date().toISOString();
     out.push({
       id: `hist_u_${turn.turn_index}`,
@@ -214,11 +319,19 @@ function sessionTurnsToMessages(turns: SessionTurn[], apiBase: string, persisted
       contributionId: turn.audio_contribution_id ?? null,
     });
     const resolvedAudio = turn.audio_url ? resolveApiUrl(turn.audio_url, apiBase) : null;
+    const isLastTurn = idx === turns.length - 1;
+    const isAwaitingConfirm = isLastTurn && restoredMode === "awaiting_lang_confirm";
+    const isTextOnlyTurn =
+      turn.qa_route === "direct_text_fr" ||
+      turn.qa_route === "direct_text_en" ||
+      turn.qa_route === "lang_switch_confirmed" ||
+      turn.qa_route === "lang_confirm_prompt";
     out.push({
       id: `hist_a_${turn.turn_index}`,
       role: "assistant",
       createdAt: ts,
       pendingStage: null,
+      textOnlyMode: isTextOnlyTurn,
       mainTextLn: turn.display_answer_ln || turn.final_ln_text || "",
       finalLnText: turn.final_ln_text || "",
       inputTextLn: turn.input_ln,
@@ -235,6 +348,10 @@ function sessionTurnsToMessages(turns: SessionTurn[], apiBase: string, persisted
       persisted,
       intranetOnly: Boolean(turn.intranet_only),
       pivotLang: turn.pivot_lang,
+      ttsEnabled: isTextOnlyTurn ? false : Boolean((turn.final_ln_text || "").trim() || resolvedAudio),
+      confirmationPrompt: isAwaitingConfirm
+        ? sessionConfirmationPrompt ?? inferConfirmationPromptFromTurn(turn)
+        : null,
       audioUrl: resolvedAudio,
       audioDownloadName: turn.audio_filename || `reponse_lingala_t${turn.turn_index}.wav`,
     });
@@ -244,12 +361,11 @@ function sessionTurnsToMessages(turns: SessionTurn[], apiBase: string, persisted
 
 const ChatAudioPlayer: React.FC<{
   src: string;
-  downloadName: string;
   isPresetSample?: boolean;
   locale: "fr" | "en";
   onRegenerate?: () => void;
   regenerating?: boolean;
-}> = ({ src, downloadName, isPresetSample, locale, onRegenerate, regenerating }) => {
+}> = ({ src, isPresetSample, locale, onRegenerate, regenerating }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [hasEnded, setHasEnded] = useState(false);
@@ -367,16 +483,6 @@ const ChatAudioPlayer: React.FC<{
           }}
           className="h-8 w-full min-w-0 basis-full sm:w-auto sm:min-w-[160px] sm:basis-auto sm:flex-1"
         />
-
-        <a
-          href={src}
-          download={downloadName}
-          title={locale === "fr" ? "Télécharger l'audio" : "Download audio"}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-forest hover:text-forest"
-        >
-          <Download className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">{isPresetSample ? "MP3" : "WAV"}</span>
-        </a>
       </div>
 
       {isPresetSample && (
@@ -396,10 +502,22 @@ const ChatAudioPlayer: React.FC<{
 const PipelineProgressStepper: React.FC<{
   activeStage: ActiveStage;
   startedFromVoice?: boolean;
+  textOnlyMode?: boolean;
   locale: "fr" | "en";
-}> = ({ activeStage, startedFromVoice, locale }) => {
+}> = ({ activeStage, startedFromVoice, textOnlyMode, locale }) => {
   const { t } = useI18n();
   if (!activeStage) return null;
+
+  if (textOnlyMode) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-forest/50 bg-forest/10 px-2.5 py-1 font-medium text-forest">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <span>{t(UI_TEXT.demo.stageAgent)}</span>
+        </span>
+      </div>
+    );
+  }
 
   const order: Array<"asr" | "agent" | "tts"> = ["asr", "agent", "tts"];
   const activeIdx = order.indexOf(activeStage);
@@ -460,6 +578,24 @@ export const DemoPage: React.FC = () => {
   }
 
   const [sessionId, setSessionId] = useState<string>(initialSessionRef.current.sessionId);
+  const sessionIdRef = useRef<string>(sessionId);
+  sessionIdRef.current = sessionId;
+  const [sessionMode, setSessionMode] = useState<SessionMode>("lingala_voice");
+  const sessionModeRef = useRef<SessionMode>("lingala_voice");
+  const [voiceInputEnabled, setVoiceInputEnabled] = useState<boolean>(true);
+  const voiceInputEnabledRef = useRef<boolean>(true);
+  const isTextOnlyMode = sessionMode === "text_only_fr" || sessionMode === "text_only_en";
+
+  const updateSessionMode = (next: SessionMode) => {
+    sessionModeRef.current = next;
+    setSessionMode(next);
+  };
+
+  const updateVoiceInputEnabled = (next: boolean) => {
+    voiceInputEnabledRef.current = next;
+    setVoiceInputEnabled(next);
+  };
+
   const [projectApiUrl, setProjectApiUrl] = useState<string>(SITE_CONFIG.lingalaApiUrl);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [manifest, setManifest] = useState<LiveProjectManifest | null>(null);
@@ -467,8 +603,7 @@ export const DemoPage: React.FC = () => {
   const [checkingHealth, setCheckingHealth] = useState<boolean>(true);
   const [restoringSession, setRestoringSession] = useState<boolean>(false);
 
-  // Advanced options bar (pivot language)
-  const [showAdvancedOpts, setShowAdvancedOpts] = useState<boolean>(false);
+  // Pivot language (controlled inside collapsible "Options avancées & serveur")
   const [pivotLang, setPivotLang] = useState<"eng_Latn" | "fra_Latn">("eng_Latn");
 
   // Two clear sharing preferences:
@@ -476,27 +611,41 @@ export const DemoPage: React.FC = () => {
   // - Raw voice audio: OFF by default (explicit opt-in + zero-cloning guarantee)
   const [consentSaveAudio, setConsentSaveAudio] = useState<boolean>(false);
   const [consentSaveChat, setConsentSaveChat] = useState<boolean>(true);
-  const [showMobileConsentDetails, setShowMobileConsentDetails] = useState<boolean>(false);
+  const [showConsentDetails, setShowConsentDetails] = useState<boolean>(false);
 
-  // Empty-state example dropdown
-  const [showAllPresets, setShowAllPresets] = useState<boolean>(false);
+  // Collapsible quick scenario ideas once a conversation has started
+  const [showQuickIdeas, setShowQuickIdeas] = useState<boolean>(false);
 
   // Chat state
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState<string>("");
   const [busy, setBusy] = useState<boolean>(false);
+  const busyRef = useRef<boolean>(false);
   const [regeneratingAudioId, setRegeneratingAudioId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Voice recording state + live timer
+  // Voice recording state + live timer + synchronous concurrency guards
   const [recording, setRecording] = useState<boolean>(false);
+  const recordingRef = useRef<boolean>(false);
+  const stoppingRef = useRef<boolean>(false);
+  const startingRecRef = useRef<boolean>(false);
   const [recordSeconds, setRecordSeconds] = useState<number>(0);
   const mediaRecRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const recordTimerRef = useRef<number | null>(null);
   const recordTickRef = useRef<number | null>(null);
   const discardNextRecordingRef = useRef<boolean>(false);
+
+  const updateBusy = (next: boolean) => {
+    busyRef.current = next;
+    setBusy(next);
+  };
+
+  const updateRecording = (next: boolean) => {
+    recordingRef.current = next;
+    setRecording(next);
+  };
 
   // Refs for smooth auto-scroll & safe concurrency
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
@@ -571,10 +720,28 @@ export const DemoPage: React.FC = () => {
         try {
           const sess = await fetchSession(options.restoreSessionId, targetUrl);
           if (sess && sess.turns.length > 0 && messagesRef.current.length === 0) {
-            const hydrated = sessionTurnsToMessages(sess.turns, targetUrl, sess.persisted);
+            const restoredMode = normalizeSessionMode(sess.session_mode);
+            const hydrated = sessionTurnsToMessages(
+              sess.turns,
+              targetUrl,
+              sess.persisted,
+              restoredMode,
+              sess.confirmation_prompt ?? null
+            );
             setMessages(hydrated);
-            if (sess.pivot_lang === "eng_Latn" || sess.pivot_lang === "fra_Latn") {
+            updateSessionMode(restoredMode);
+            updateVoiceInputEnabled(
+              typeof sess.voice_input_enabled === "boolean"
+                ? sess.voice_input_enabled
+                : restoredMode !== "text_only_fr" && restoredMode !== "text_only_en"
+            );
+            if (
+              restoredMode === "lingala_voice" &&
+              (sess.pivot_lang === "eng_Latn" || sess.pivot_lang === "fra_Latn")
+            ) {
               setPivotLang(sess.pivot_lang);
+            } else {
+              setPivotLang("eng_Latn");
             }
             if (sess.persisted) {
               setConsentSaveChat(true);
@@ -690,10 +857,14 @@ export const DemoPage: React.FC = () => {
     voiceMeta?: {
       asrLatencyMs?: number;
       asrBackend?: string;
+      asrDetectedLanguage?: string | null;
       contributionId?: number | null;
+    },
+    extraOptions?: {
+      sessionModeOverride?: SessionModeOverride | null;
     }
   ) => {
-    const currentSid = sessionId;
+    const currentSid = sessionIdRef.current;
     const saveChat = consentSaveChat;
     const isVoice = Boolean(voiceMeta);
 
@@ -707,19 +878,44 @@ export const DemoPage: React.FC = () => {
         audioContributionId: voiceMeta?.contributionId ?? null,
         asrLatencyMs: voiceMeta?.asrLatencyMs ?? null,
         asrBackend: voiceMeta?.asrBackend ?? null,
+        asrDetectedLanguage: voiceMeta?.asrDetectedLanguage ?? null,
+        sessionModeOverride: extraOptions?.sessionModeOverride ?? null,
         apiBase: projectApiUrl,
       });
 
       if (conversationVersionRef.current !== version) return;
 
+      // Always keep the active session_id in React RAM (even when consent_save_chat=false or private mode)
+      // so multi-turn Yes/No language confirmations work reliably without writing to localStorage.
       const activeSid = r.session_id && isValidSessionId(r.session_id) ? r.session_id : currentSid;
+      sessionIdRef.current = activeSid;
       if (activeSid !== sessionId) {
         setSessionId(activeSid);
       }
-      persistSessionStorage(activeSid, Boolean(r.persisted));
+      persistSessionStorage(
+        activeSid,
+        Boolean(r.persisted) && !Boolean(r.intranet_only),
+        Boolean(r.intranet_only)
+      );
+
+      const nextMode = normalizeSessionMode(r.session_mode);
+      updateSessionMode(nextMode);
+      updateVoiceInputEnabled(
+        typeof r.voice_input_enabled === "boolean"
+          ? r.voice_input_enabled
+          : nextMode !== "text_only_fr" && nextMode !== "text_only_en"
+      );
 
       const mainLn = (r.display_answer_ln || r.final_ln_text || "").trim();
-      const spokenLn = (r.final_ln_text || r.display_answer_ln || "").trim();
+      const finalLnTrimmed = (r.final_ln_text ?? "").trim();
+      const isLegacyApi = r.tts_enabled === undefined;
+      const spokenLn = isLegacyApi
+        ? (r.final_ln_text || r.display_answer_ln || "").trim()
+        : finalLnTrimmed;
+      const shouldSynthesize = isLegacyApi
+        ? Boolean(spokenLn)
+        : Boolean(spokenLn) && r.tts_enabled !== false && finalLnTrimmed.length > 0;
+
       const respStages = Array.isArray(r.stages) ? r.stages : [];
       const hasBackendAsrStage = respStages.some((st) => st.stage === "asr");
       const mergedStages: StageTimingItem[] = [
@@ -731,7 +927,8 @@ export const DemoPage: React.FC = () => {
 
       updateAssistantMessage(assistantId, version, (prev) => ({
         ...prev,
-        pendingStage: spokenLn ? "tts" : null,
+        pendingStage: shouldSynthesize ? "tts" : null,
+        textOnlyMode: nextMode === "text_only_fr" || nextMode === "text_only_en",
         mainTextLn: mainLn,
         finalLnText: spokenLn,
         inputTextLn: cleanText,
@@ -747,11 +944,14 @@ export const DemoPage: React.FC = () => {
         persisted: r.persisted,
         intranetOnly: r.intranet_only,
         pivotLang: r.pivot_lang,
+        responseLang: r.response_lang,
+        ttsEnabled: r.tts_enabled,
+        confirmationPrompt: r.confirmation_prompt ?? null,
         suggestedFollowUpLn: (r.suggested_follow_up_ln || "").trim() || undefined,
         suggestedFollowUpPivot: (r.suggested_follow_up_pivot || "").trim() || undefined,
       }));
 
-      if (spokenLn) {
+      if (shouldSynthesize) {
         try {
           const s = await synthesizeText(spokenLn, {
             sessionId: activeSid,
@@ -779,8 +979,8 @@ export const DemoPage: React.FC = () => {
             pendingStage: null,
             error:
               locale === "fr"
-                ? `Synthèse vocale indisponible : ${msg}`
-                : `Voice synthesis unavailable: ${msg}`,
+                ? `Génération audio indisponible : ${msg}`
+                : `Audio generation unavailable: ${msg}`,
           }));
         }
       }
@@ -795,9 +995,12 @@ export const DemoPage: React.FC = () => {
     }
   };
 
-  const handleSendText = async (rawText: string) => {
+  const handleSendText = async (
+    rawText: string,
+    options?: { sessionModeOverride?: SessionModeOverride | null }
+  ) => {
     const clean = rawText.trim();
-    if (!clean || busy) return;
+    if (!clean || busyRef.current || recordingRef.current || stoppingRef.current) return;
 
     setErrorMsg(null);
     setInputText("");
@@ -819,6 +1022,8 @@ export const DemoPage: React.FC = () => {
       return;
     }
 
+    // Synchronous lock before any state batching or network await
+    updateBusy(true);
     const version = conversationVersionRef.current;
     const now = new Date().toISOString();
     const userMsg: UserChatMessage = {
@@ -828,12 +1033,15 @@ export const DemoPage: React.FC = () => {
       createdAt: now,
     };
     const assistantId = makeMessageId("a");
+    const activeTextOnly =
+      sessionModeRef.current === "text_only_fr" || sessionModeRef.current === "text_only_en";
     const placeholderAssistant: AssistantChatMessage = {
       id: assistantId,
       role: "assistant",
       createdAt: now,
       pendingStage: "agent",
       startedFromVoice: false,
+      textOnlyMode: activeTextOnly && options?.sessionModeOverride !== "lingala_voice",
       mainTextLn: "",
       finalLnText: "",
       inputTextLn: clean,
@@ -847,56 +1055,77 @@ export const DemoPage: React.FC = () => {
     };
 
     setMessages((prev) => [...prev, userMsg, placeholderAssistant]);
-    setBusy(true);
     try {
-      await executeAgentAndTts(clean, assistantId, version);
+      await executeAgentAndTts(clean, assistantId, version, undefined, options);
     } finally {
       if (conversationVersionRef.current === version) {
-        setBusy(false);
+        updateBusy(false);
       }
     }
   };
 
-  const handleAudioBlob = async (blob: Blob) => {
-    setErrorMsg(null);
+  const handleReturnToLingala = async () => {
+    if (busyRef.current || recordingRef.current || stoppingRef.current) return;
     if (!backendLive) {
-      setErrorMsg(
-        locale === "fr"
-          ? "Le serveur vocal est en veille : sélectionnez un exemple ci-dessous ou connectez l'API locale pour utiliser le micro."
-          : "The voice server is sleeping: pick an example below or connect the local API to use the microphone."
-      );
+      updateSessionMode("lingala_voice");
+      updateVoiceInputEnabled(true);
       return;
     }
+    const triggerPhrase =
+      sessionModeRef.current === "text_only_en" ? "Back to lingala" : "Retour en lingala";
+    await handleSendText(triggerPhrase);
+  };
+
+  const handleAudioBlob = async (blob: Blob, options?: { alreadyLocked?: boolean }) => {
+    if (!options?.alreadyLocked) {
+      if (busyRef.current) return;
+      updateBusy(true);
+    }
+    stoppingRef.current = false;
 
     const version = conversationVersionRef.current;
-    const now = new Date().toISOString();
-    const assistantId = makeMessageId("a");
-    const placeholderAssistant: AssistantChatMessage = {
-      id: assistantId,
-      role: "assistant",
-      createdAt: now,
-      pendingStage: "asr",
-      startedFromVoice: true,
-      mainTextLn: "",
-      finalLnText: "",
-      inputTextLn: "",
-      tttFwdText: "",
-      displayAnswerPivot: "",
-      qaRoute: "",
-      toolCalls: [],
-      stages: [],
-      totalLatencyMs: 0,
-      audioUrl: null,
-    };
-
-    setMessages((prev) => [...prev, placeholderAssistant]);
-    setBusy(true);
+    let assistantId: string | null = null;
 
     try {
+      setErrorMsg(null);
+      if (!voiceInputEnabledRef.current) {
+        return;
+      }
+      if (!backendLive) {
+        setErrorMsg(
+          locale === "fr"
+            ? "Le serveur vocal est en veille : sélectionnez un exemple ci-dessous ou connectez l'API locale pour utiliser le micro."
+            : "The voice server is sleeping: pick an example below or connect the local API to use the microphone."
+        );
+        return;
+      }
+
+      const now = new Date().toISOString();
+      assistantId = makeMessageId("a");
+      const placeholderAssistant: AssistantChatMessage = {
+        id: assistantId,
+        role: "assistant",
+        createdAt: now,
+        pendingStage: "asr",
+        startedFromVoice: true,
+        mainTextLn: "",
+        finalLnText: "",
+        inputTextLn: "",
+        tttFwdText: "",
+        displayAnswerPivot: "",
+        qaRoute: "",
+        toolCalls: [],
+        stages: [],
+        totalLatencyMs: 0,
+        audioUrl: null,
+      };
+
+      setMessages((prev) => [...prev, placeholderAssistant]);
+
       const tRes = await transcribeAudio(blob, {
         filename: "mic_recording.webm",
         consentSaveAudio,
-        sessionId,
+        sessionId: sessionIdRef.current,
         apiBase: projectApiUrl,
       });
 
@@ -904,7 +1133,8 @@ export const DemoPage: React.FC = () => {
 
       const transcribed = (tRes.text || "").trim();
       if (!transcribed) {
-        setMessages((prev) => prev.filter((m) => m.id !== assistantId));
+        const idToRemove = assistantId;
+        setMessages((prev) => prev.filter((m) => m.id !== idToRemove));
         setErrorMsg(
           locale === "fr"
             ? "Aucune parole reconnue dans l'enregistrement. Réessayez plus près du micro ou écrivez votre question."
@@ -924,10 +1154,11 @@ export const DemoPage: React.FC = () => {
         contributionId: tRes.contribution_id ?? null,
       };
 
+      const targetId = assistantId;
       setMessages((prev) => {
         const next: ChatMessage[] = [];
         for (const item of prev) {
-          if (item.id === assistantId && item.role === "assistant") {
+          if (item.id === targetId && item.role === "assistant") {
             next.push(userMsg);
             next.push({
               ...item,
@@ -945,32 +1176,59 @@ export const DemoPage: React.FC = () => {
       await executeAgentAndTts(transcribed, assistantId, version, {
         asrLatencyMs: tRes.total_ms,
         asrBackend: tRes.backend,
+        asrDetectedLanguage: tRes.language,
         contributionId: tRes.contribution_id ?? null,
       });
     } catch (err) {
       if (conversationVersionRef.current !== version) return;
       const msg = err instanceof Error ? err.message : String(err);
-      updateAssistantMessage(assistantId, version, (prev) => ({
-        ...prev,
-        pendingStage: null,
-        error: msg,
-      }));
+      if (assistantId) {
+        updateAssistantMessage(assistantId, version, (prev) => ({
+          ...prev,
+          pendingStage: null,
+          error: msg,
+        }));
+      } else {
+        setErrorMsg(msg);
+      }
     } finally {
       if (conversationVersionRef.current === version) {
-        setBusy(false);
+        updateBusy(false);
       }
     }
   };
 
-  const toggleRecording = async () => {
-    if (recording) {
+  const stopActiveRecording = () => {
+    if (stoppingRef.current) return;
+    const rec = mediaRecRef.current;
+    if (!rec || rec.state !== "recording") {
       clearRecordTimers();
-      mediaRecRef.current?.stop();
-      setRecording(false);
+      updateRecording(false);
+      return;
+    }
+    stoppingRef.current = true;
+    // Lock synchronously as soon as recording stops so no concurrent text/preset click
+    // can slip in before MediaRecorder.onstop finishes producing the audio blob.
+    updateBusy(true);
+    updateRecording(false);
+    clearRecordTimers();
+    rec.stop();
+  };
+
+  const toggleRecording = async () => {
+    if (recordingRef.current) {
+      stopActiveRecording();
       return;
     }
 
-    if (busy) return;
+    if (
+      busyRef.current ||
+      stoppingRef.current ||
+      startingRecRef.current ||
+      !voiceInputEnabledRef.current
+    ) {
+      return;
+    }
 
     if (!backendLive) {
       setErrorMsg(
@@ -990,8 +1248,18 @@ export const DemoPage: React.FC = () => {
       return;
     }
 
+    startingRecRef.current = true;
+    const startVersion = conversationVersionRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (
+        conversationVersionRef.current !== startVersion ||
+        busyRef.current ||
+        !voiceInputEnabledRef.current
+      ) {
+        stream.getTracks().forEach((tr) => tr.stop());
+        return;
+      }
       const rec = new MediaRecorder(stream);
       discardNextRecordingRef.current = false;
       chunksRef.current = [];
@@ -1001,18 +1269,30 @@ export const DemoPage: React.FC = () => {
       rec.onstop = () => {
         stream.getTracks().forEach((tr) => tr.stop());
         clearRecordTimers();
-        if (discardNextRecordingRef.current) {
-          discardNextRecordingRef.current = false;
+        if (mediaRecRef.current === rec) {
+          mediaRecRef.current = null;
+        }
+        const wasDiscarded =
+          discardNextRecordingRef.current || conversationVersionRef.current !== startVersion;
+        discardNextRecordingRef.current = false;
+        updateRecording(false);
+        if (wasDiscarded) {
+          stoppingRef.current = false;
           return;
         }
         const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
         if (blob.size > 0) {
-          void handleAudioBlob(blob);
+          void handleAudioBlob(blob, { alreadyLocked: stoppingRef.current });
+        } else {
+          stoppingRef.current = false;
+          if (conversationVersionRef.current === startVersion) {
+            updateBusy(false);
+          }
         }
       };
       mediaRecRef.current = rec;
       rec.start();
-      setRecording(true);
+      updateRecording(true);
       setRecordSeconds(0);
       setErrorMsg(null);
       recordTickRef.current = window.setInterval(() => {
@@ -1020,8 +1300,7 @@ export const DemoPage: React.FC = () => {
       }, 1000);
       recordTimerRef.current = window.setTimeout(() => {
         if (rec.state === "recording") {
-          rec.stop();
-          setRecording(false);
+          stopActiveRecording();
         }
       }, MAX_RECORD_SECONDS * 1000);
     } catch (err) {
@@ -1030,25 +1309,39 @@ export const DemoPage: React.FC = () => {
           ? `Accès micro refusé : ${err instanceof Error ? err.message : String(err)}`
           : `Microphone permission denied: ${err instanceof Error ? err.message : String(err)}`
       );
+    } finally {
+      startingRecRef.current = false;
     }
   };
 
   const resetChatView = () => {
     conversationVersionRef.current += 1;
 
-    if (recording) {
+    if (
+      recordingRef.current ||
+      stoppingRef.current ||
+      (mediaRecRef.current && mediaRecRef.current.state === "recording")
+    ) {
       clearRecordTimers();
       discardNextRecordingRef.current = true;
-      mediaRecRef.current?.stop();
-      setRecording(false);
+      if (mediaRecRef.current && mediaRecRef.current.state === "recording") {
+        mediaRecRef.current.stop();
+      }
+      updateRecording(false);
     }
+    stoppingRef.current = false;
+    updateBusy(false);
 
     const freshSid = generateSessionId();
+    sessionIdRef.current = freshSid;
     setMessages([]);
     setErrorMsg(null);
     setInputText("");
-    setBusy(false);
+    setShowQuickIdeas(false);
     setSessionId(freshSid);
+    setPivotLang("eng_Latn");
+    updateSessionMode("lingala_voice");
+    updateVoiceInputEnabled(true);
     persistSessionStorage(freshSid, false);
   };
 
@@ -1068,7 +1361,7 @@ export const DemoPage: React.FC = () => {
   };
 
   const handleSelectPreset = (preset: DemoPreset) => {
-    if (busy) return;
+    if (busyRef.current || recordingRef.current || stoppingRef.current) return;
     if (backendLive) {
       void handleSendText(preset.inputLn);
     } else {
@@ -1090,13 +1383,14 @@ export const DemoPage: React.FC = () => {
   };
 
   const handleRegenerateAudio = async (msg: AssistantChatMessage) => {
-    const textToSpeak = (msg.finalLnText || msg.mainTextLn || "").trim();
+    if (msg.ttsEnabled === false) return;
+    const textToSpeak = (msg.finalLnText || (msg.ttsEnabled === undefined ? msg.mainTextLn : "") || "").trim();
     if (!textToSpeak || !backendLive || regeneratingAudioId) return;
     setRegeneratingAudioId(msg.id);
     const version = conversationVersionRef.current;
     try {
       const s = await synthesizeText(textToSpeak, {
-        sessionId,
+        sessionId: sessionIdRef.current,
         turnIndex: msg.turnIndex,
         apiBase: projectApiUrl,
       });
@@ -1167,6 +1461,12 @@ export const DemoPage: React.FC = () => {
   };
 
   const userTurnsCount = messages.filter((m) => m.role === "user").length;
+  const lastAssistantId = (() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === "assistant") return messages[i].id;
+    }
+    return null;
+  })();
   const latestFollowUp = (() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
       const m = messages[i];
@@ -1178,42 +1478,48 @@ export const DemoPage: React.FC = () => {
     return null;
   })();
 
+  const composerPlaceholder = recording
+    ? locale === "fr"
+      ? `Enregistrement (${formatTimer(recordSeconds)} / 0:${MAX_RECORD_SECONDS})... cliquez sur Stop`
+      : `Recording (${formatTimer(recordSeconds)} / 0:${MAX_RECORD_SECONDS})... click Stop`
+    : sessionMode === "text_only_fr"
+    ? t(UI_TEXT.demo.inputPlaceholderFr)
+    : sessionMode === "text_only_en"
+    ? t(UI_TEXT.demo.inputPlaceholderEn)
+    : sessionMode === "awaiting_lang_confirm"
+    ? t(UI_TEXT.demo.inputPlaceholderConfirm)
+    : t(UI_TEXT.demo.inputPlaceholder);
+
   return (
-    <div className="space-y-6 animate-fade-up">
-      {/* Compact Atmospheric Hero Banner */}
-      <div className="band-sovereign bg-dot-grid-hero relative overflow-hidden rounded-3xl p-4 text-white shadow-lg sm:px-6 sm:py-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-3.5">
-            <AssistantAvatar size="md" active={busy || recording} className="mt-0.5 hidden sm:inline-flex" />
-            <div className="space-y-1.5">
-              <div className="inline-flex flex-wrap items-center gap-2 font-mono text-xs font-semibold">
-                <span className="rounded-full bg-[#3B82F6]/25 px-3 py-0.5 text-[#93C5FD] ring-1 ring-[#3B82F6]/45">
-                  Sprint 1 · Lingala V1.3
-                </span>
-                <span className="rounded-full bg-[#FBBF24]/15 px-3 py-0.5 text-[#FDE68A] ring-1 ring-[#FBBF24]/40">
-                  {locale === "fr" ? "Prochaine étape : Fang V2" : "Next step: Fang V2"}
-                </span>
-              </div>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
-                {t(UI_TEXT.demo.title)}
-              </h1>
-              <p className="max-w-3xl text-sm leading-relaxed text-white/80 sm:text-base">
-                {t(UI_TEXT.demo.subtitle)}
-              </p>
+    <div className="mx-auto max-w-4xl space-y-4 animate-fade-up">
+      {/* Compact Sober Hero Banner */}
+      <div className="band-sovereign bg-dot-grid-hero relative overflow-hidden rounded-2xl px-4 py-3.5 text-white shadow-md sm:rounded-3xl sm:px-6 sm:py-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <div className="inline-flex flex-wrap items-center gap-2 font-mono text-[11px] font-semibold">
+              <span className="rounded-full bg-[#3B82F6]/25 px-2.5 py-0.5 text-[#93C5FD] ring-1 ring-[#3B82F6]/45">
+                Sprint 1 · Lingala V1.4
+              </span>
             </div>
+            <h1 className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
+              {t(UI_TEXT.demo.title)}
+            </h1>
+            <p className="max-w-2xl text-xs leading-relaxed text-white/80 sm:text-sm">
+              {t(UI_TEXT.demo.subtitle)}
+            </p>
           </div>
 
-          {/* Live Status Pill + Refresh */}
-          <div className="flex flex-wrap items-center gap-2.5 self-start lg:shrink-0 lg:self-center">
+          {/* Single Status Pill + Refresh */}
+          <div className="flex shrink-0 flex-wrap items-center gap-2 self-start sm:self-center">
             <div
-              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold backdrop-blur-sm ${
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-sm ${
                 backendLive
                   ? "border-[#22D3EE]/45 bg-[#22D3EE]/15 text-[#A5F3FC]"
                   : "border-[#FBBF24]/45 bg-[#FBBF24]/15 text-[#FDE68A]"
               }`}
             >
               <span
-                className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                className={`h-2 w-2 shrink-0 rounded-full ${
                   checkingHealth
                     ? "animate-pulse bg-white/60"
                     : backendLive
@@ -1224,8 +1530,8 @@ export const DemoPage: React.FC = () => {
               <span>
                 {checkingHealth
                   ? locale === "fr"
-                    ? "Connexion / réveil GPU..."
-                    : "Connecting / waking GPU..."
+                    ? "Connexion..."
+                    : "Connecting..."
                   : backendLive
                   ? `${t(UI_TEXT.demo.liveBadge)}${manifest ? ` · v${manifest.version}` : ""}`
                   : t(UI_TEXT.demo.offlineBadge)}
@@ -1239,10 +1545,11 @@ export const DemoPage: React.FC = () => {
                   hadPersisted: consentSaveChat,
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              title={locale === "fr" ? "Actualiser la connexion" : "Refresh connection"}
+              aria-label={locale === "fr" ? "Actualiser" : "Refresh"}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${checkingHealth ? "animate-spin" : ""}`} />
-              <span>{locale === "fr" ? "Actualiser" : "Refresh"}</span>
             </button>
           </div>
         </div>
@@ -1250,74 +1557,47 @@ export const DemoPage: React.FC = () => {
 
       {/* Offline Banner when backend is sleeping */}
       {!backendLive && !checkingHealth && (
-        <div className="flex items-start gap-3 rounded-2xl border border-ochre/40 bg-ochre/5 px-4 py-3 text-sm">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-ochre/40 bg-ochre/5 px-4 py-2.5 text-xs sm:text-sm">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-ochre" />
           <p className="text-muted">{t(UI_TEXT.demo.offlineHint)}</p>
         </div>
       )}
 
-      {/* 2-Column Modern Chat Workspace (Wide Chat Left + Sticky Rail Right on lg+) */}
-      <div className="grid items-start gap-6 lg:grid-cols-12">
-        {/* Main Multi-Turn Chat Shell */}
-        <div className="card-atom flex min-w-0 flex-col overflow-hidden lg:col-span-8 xl:col-span-9">
-        {/* Chat Toolbar */}
-        <div className="border-b border-line bg-surface px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Left: Branded Assistant Identity + Turn Count */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <AssistantAvatar size="sm" active={busy} />
-              <div className="leading-tight">
-                <div className="flex items-center gap-2">
-                  <span className="font-display text-sm font-bold">
-                    <span className="text-forest">Deep</span>
-                    <span className="text-tealbrand">Atomize</span>{" "}
-                    <span className="text-ink">Lingala</span>
+      {/* Focused Single-Column Multi-Turn Chat Shell */}
+      <div className="card-atom flex min-w-0 flex-col overflow-hidden">
+        {/* Compact Chat Toolbar */}
+        <div className="border-b border-line bg-surface px-4 py-2.5 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Left: Branded Identity + Subtle Turn Count */}
+            <div className="flex items-center gap-2.5">
+              <AssistantAvatar size="sm" active={busy || recording} />
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-sm font-bold">
+                  <span className="text-forest">Deep</span>
+                  <span className="text-tealbrand">Atomize</span>{" "}
+                  <span className="text-ink">Lingala</span>
+                </span>
+                {restoringSession ? (
+                  <span className="text-[11px] text-muted">
+                    {locale === "fr" ? "Reprise..." : "Restoring..."}
                   </span>
-                  {userTurnsCount > 0 && (
-                    <span className="rounded-full border border-line bg-canvas px-2 py-0.5 font-mono text-[11px] font-medium text-muted">
-                      {userTurnsCount}{" "}
-                      {locale === "fr"
-                        ? userTurnsCount > 1
-                          ? "tours"
-                          : "tour"
-                        : userTurnsCount > 1
-                        ? "turns"
-                        : "turn"}
-                    </span>
-                  )}
-                </div>
-                <div className="text-[11px] text-muted">
-                  {restoringSession
-                    ? locale === "fr"
-                      ? "Reprise de la session..."
-                      : "Restoring session..."
-                    : busy
-                    ? locale === "fr"
-                      ? "Traitement en cours..."
-                      : "Processing..."
-                    : locale === "fr"
-                    ? "Voix & Texte · Conversation continue"
-                    : "Voice & Text · Continuous thread"}
-                </div>
+                ) : userTurnsCount > 0 ? (
+                  <span className="rounded-full border border-line bg-canvas px-2 py-0.5 font-mono text-[11px] text-muted">
+                    {userTurnsCount}{" "}
+                    {locale === "fr"
+                      ? userTurnsCount > 1
+                        ? "tours"
+                        : "tour"
+                      : userTurnsCount > 1
+                      ? "turns"
+                      : "turn"}
+                  </span>
+                ) : null}
               </div>
             </div>
 
-            {/* Right: Mobile Options + New Conversation + Delete */}
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowAdvancedOpts((v) => !v)}
-                aria-expanded={showAdvancedOpts}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors lg:hidden ${
-                  showAdvancedOpts
-                    ? "border-forest/50 bg-forest/10 text-forest"
-                    : "border-line bg-canvas text-muted hover:border-forest/40 hover:text-ink"
-                }`}
-              >
-                <Settings2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{locale === "fr" ? "Options" : "Options"}</span>
-              </button>
-
+            {/* Right: New Conversation + Delete */}
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleNewConversation}
@@ -1341,124 +1621,43 @@ export const DemoPage: React.FC = () => {
               )}
             </div>
           </div>
-
-          {showAdvancedOpts && (
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs lg:hidden">
-              <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor="pivot-lang-select" className="font-semibold text-muted">
-                  {locale === "fr" ? "Langue pivot (explication technique) :" : "Pivot language (technical explanation):"}
-                </label>
-                <select
-                  id="pivot-lang-select"
-                  value={pivotLang}
-                  onChange={(e) => setPivotLang(e.target.value as "eng_Latn" | "fra_Latn")}
-                  className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-ink focus:border-forest focus:outline-none"
-                >
-                  <option value="eng_Latn">
-                    {locale === "fr" ? "Anglais (eng_Latn · recommandé)" : "English (eng_Latn · recommended)"}
-                  </option>
-                  <option value="fra_Latn">
-                    {locale === "fr" ? "Français (fra_Latn)" : "French (fra_Latn)"}
-                  </option>
-                </select>
-              </div>
-              <span className="font-mono text-[11px] text-muted">
-                session: {sessionId.slice(0, 14)}…
-              </span>
-            </div>
-          )}
         </div>
 
         {/* Scrollable Chat Thread */}
         <div
           ref={chatScrollRef}
-          className="h-[58vh] min-h-[360px] max-h-[540px] space-y-5 overflow-y-auto bg-canvas/70 px-3.5 py-4 sm:h-[520px] sm:max-h-none sm:px-6 sm:py-5 xl:h-[580px]"
+          className="h-[56vh] min-h-[340px] max-h-[540px] space-y-4 overflow-y-auto bg-canvas/70 px-3.5 py-4 sm:h-[520px] sm:max-h-none sm:px-6 sm:py-5 xl:h-[560px]"
         >
           {messages.length === 0 ? (
-            /* Clean Centered Empty State — Branded Avatar Always Visible + Compact Preset Dropdown */
-            <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-start space-y-4 py-2 text-center sm:justify-center sm:space-y-5">
-              <div className="flex flex-col items-center space-y-3">
+            /* Clean Centered Empty State — Branded Avatar + Compact 1-Click Scenario Chips (title only) */
+            <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center space-y-5 py-3 text-center">
+              <div className="flex flex-col items-center space-y-2.5">
                 <AssistantAvatar size="lg" active />
-                <div className="space-y-1.5">
-                  <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                    {locale === "fr"
-                      ? "Mbote ! Parlons ou écrivons en Lingala"
-                      : "Mbote! Let's speak or write in Lingala"}
-                  </h2>
-                  <p className="mx-auto max-w-xl text-sm leading-relaxed text-muted">
-                    {locale === "fr"
-                      ? "Cliquez sur Parler, écrivez votre question ci-dessous ou choisissez un exemple. L'assistant garde le fil pour vos relances."
-                      : "Click Speak, type your question below, or pick an example. The assistant keeps context for follow-ups."}
-                  </p>
-                </div>
+                <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
+                  {locale === "fr"
+                    ? "Mbote ! Parlons ou écrivons en Lingala"
+                    : "Mbote! Let's speak or write in Lingala"}
+                </h2>
+                <p className="mx-auto max-w-lg text-xs leading-relaxed text-muted sm:text-sm">
+                  {locale === "fr"
+                    ? "Cliquez sur Parler, écrivez votre question ci-dessous ou essayez un exemple en 1 clic."
+                    : "Click Speak, type your question below, or try a 1-click example."}
+                </p>
               </div>
 
-              {/* Simplified Starter Row: 3 compact pills + Collapsible Dropdown for all 7 scenarios */}
-              <div className="w-full space-y-2.5">
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  {DEMO_PRESETS.slice(0, 3).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleSelectPreset(p)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:border-forest hover:text-forest disabled:opacity-50 sm:text-sm"
-                    >
-                      <span>{t(p.label)}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-muted" />
-                    </button>
-                  ))}
-
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {DEMO_PRESETS.map((p) => (
                   <button
+                    key={p.id}
                     type="button"
-                    aria-expanded={showAllPresets}
-                    onClick={() => setShowAllPresets((v) => !v)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-                      showAllPresets
-                        ? "border-forest/50 bg-forest/10 text-forest"
-                        : "border-line bg-canvas text-muted hover:border-forest/50 hover:text-ink"
-                    }`}
+                    disabled={busy || recording}
+                    onClick={() => handleSelectPreset(p)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-medium text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:border-forest hover:text-forest disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <span>
-                      {locale === "fr"
-                        ? `Tous les scénarios (${DEMO_PRESETS.length})`
-                        : `All scenarios (${DEMO_PRESETS.length})`}
-                    </span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${showAllPresets ? "rotate-180" : ""}`}
-                    />
+                    <span>{t(p.label)}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-muted" />
                   </button>
-                </div>
-
-                {showAllPresets && (
-                  <div className="mx-auto max-w-xl divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface text-left shadow-md animate-fade-up">
-                    {DEMO_PRESETS.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          setShowAllPresets(false);
-                          handleSelectPreset(p);
-                        }}
-                        className="group flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-canvas disabled:opacity-50"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold text-ink group-hover:text-forest sm:text-sm">
-                              {t(p.label)}
-                            </span>
-                            <span className="font-mono text-[10px] font-medium text-tealbrand">
-                              {t(p.personaTag)}
-                            </span>
-                          </div>
-                          <p className="truncate text-xs italic text-muted">« {p.inputLn} »</p>
-                        </div>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted group-hover:text-forest" />
-                      </button>
-                    ))}
-                  </div>
-                )}
+                ))}
               </div>
             </div>
           ) : (
@@ -1525,25 +1724,18 @@ export const DemoPage: React.FC = () => {
                   <div className="flex w-full max-w-full min-w-0 items-start gap-2 sm:max-w-[88%] sm:gap-2.5">
                     <AssistantAvatar size="sm" active={Boolean(msg.pendingStage)} className="mt-0.5 hidden sm:inline-flex" />
 
-                    <div className="min-w-0 flex-1 space-y-3 rounded-2xl rounded-tl-md border border-line bg-surface p-3.5 shadow-sm sm:p-4">
-                      {/* Assistant Header Row */}
+                    <div className="min-w-0 flex-1 space-y-2.5 rounded-2xl rounded-tl-md border border-line bg-surface p-3.5 shadow-sm sm:p-4">
+                      {/* Minimal Assistant Header Row */}
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="font-display font-bold">
-                            <span className="text-forest">Deep</span>
-                            <span className="text-tealbrand">Atomize</span>
-                          </span>
-                          {msg.turnIndex && (
-                            <span className="rounded-full bg-canvas px-2 py-0.5 font-mono text-[10px] font-medium text-muted">
-                              {locale === "fr" ? `Tour ${msg.turnIndex}` : `Turn ${msg.turnIndex}`}
-                            </span>
-                          )}
-                        </div>
+                        <span className="font-display font-bold">
+                          <span className="text-forest">Deep</span>
+                          <span className="text-tealbrand">Atomize</span>
+                        </span>
                         {msg.mainTextLn && !msg.pendingStage && (
                           <button
                             type="button"
                             onClick={() => void handleCopyText(msg.id, msg.mainTextLn)}
-                            className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-muted transition-colors hover:border-forest/50 hover:text-forest"
+                            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-muted transition-colors hover:bg-canvas hover:text-forest"
                           >
                             {copiedId === msg.id ? (
                               <>
@@ -1565,18 +1757,71 @@ export const DemoPage: React.FC = () => {
                         <PipelineProgressStepper
                           activeStage={msg.pendingStage}
                           startedFromVoice={msg.startedFromVoice}
+                          textOnlyMode={msg.textOnlyMode}
                           locale={locale}
                         />
                       )}
 
-                      {/* Main Lingala Answer */}
+                      {/* Main Answer */}
                       {msg.mainTextLn ? (
                         <p className="whitespace-pre-line text-sm leading-relaxed text-ink sm:text-base">
-                          {msg.mainTextLn}
+                          {renderInlineBold(msg.mainTextLn)}
                         </p>
                       ) : !msg.pendingStage && !msg.error ? (
                         <p className="text-sm italic text-muted">—</p>
                       ) : null}
+
+                      {/* Highlighted Language Mode Confirmation Callout (last assistant message only) */}
+                      {msg.id === lastAssistantId &&
+                        !busy &&
+                        !recording &&
+                        !msg.pendingStage &&
+                        msg.confirmationPrompt && (
+                          <div className="mt-3 rounded-xl border-2 border-forest/35 bg-forest/5 p-3.5 dark:bg-forest/10">
+                            <div className="flex items-center gap-1.5 text-xs font-semibold text-forest">
+                              <Languages className="h-4 w-4 shrink-0" />
+                              <span>{t(UI_TEXT.demo.chooseModeHeading)}</span>
+                            </div>
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                              <button
+                                type="button"
+                                disabled={busy || recording}
+                                onClick={() =>
+                                  void handleSendText(msg.confirmationPrompt!.yes_value)
+                                }
+                                className="inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-forest/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                              >
+                                <span>{msg.confirmationPrompt.yes_label}</span>
+                                <ArrowRight className="h-4 w-4 shrink-0" />
+                              </button>
+                              {msg.confirmationPrompt.alt_yes_label &&
+                                msg.confirmationPrompt.alt_yes_value && (
+                                  <button
+                                    type="button"
+                                    disabled={busy || recording}
+                                    onClick={() =>
+                                      void handleSendText(msg.confirmationPrompt!.alt_yes_value!)
+                                    }
+                                    className="inline-flex items-center gap-2 rounded-xl bg-tealbrand px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-tealbrand/90 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-950 sm:text-sm"
+                                  >
+                                    <span>{msg.confirmationPrompt.alt_yes_label}</span>
+                                    <ArrowRight className="h-4 w-4 shrink-0" />
+                                  </button>
+                                )}
+                              <button
+                                type="button"
+                                disabled={busy || recording}
+                                onClick={() =>
+                                  void handleSendText(msg.confirmationPrompt!.no_value)
+                                }
+                                className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs font-medium text-ink transition-colors hover:border-tealbrand hover:text-tealbrand disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                              >
+                                <Mic className="h-3.5 w-3.5 shrink-0 text-tealbrand" />
+                                <span>{msg.confirmationPrompt.no_label}</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
 
                       {/* Inline Error */}
                       {msg.error && (
@@ -1586,12 +1831,11 @@ export const DemoPage: React.FC = () => {
                         </div>
                       )}
 
-                      {/* Integrated Audio Player */}
+                      {/* Clean Integrated Audio Player (download moved into Details) */}
                       {msg.audioUrl ? (
                         <ChatAudioPlayer
                           key={msg.audioUrl}
                           src={msg.audioUrl}
-                          downloadName={msg.audioDownloadName || "reponse_lingala.wav"}
                           isPresetSample={msg.isPresetSample}
                           locale={locale}
                           onRegenerate={
@@ -1601,69 +1845,83 @@ export const DemoPage: React.FC = () => {
                           }
                           regenerating={regeneratingAudioId === msg.id}
                         />
-                      ) : msg.pendingStage === "tts" ? (
+                      ) : msg.pendingStage === "tts" && msg.ttsEnabled !== false ? (
                         <div className="flex items-center gap-2 rounded-xl border border-dashed border-line bg-canvas px-3 py-2 text-xs text-muted">
                           <Loader2 className="h-3.5 w-3.5 animate-spin text-tealbrand" />
-                          <span>
-                            {locale === "fr"
-                              ? "Génération de l'audio Lingala en cours..."
-                              : "Generating Lingala audio..."}
-                          </span>
+                          <span>{t(UI_TEXT.demo.generatingAudio)}</span>
                         </div>
                       ) : null}
 
-                      {/* Discrete Metadata Badges */}
-                      {!msg.pendingStage && (msg.qaRoute || msg.totalLatencyMs > 0) && (
-                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-muted">
-                          {msg.qaRoute && (
-                            <span
-                              title={friendlyRouteLabel(msg.qaRoute, locale)}
-                              className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-0.5 font-mono font-medium text-ink"
-                            >
-                              <span>{friendlyRouteLabel(msg.qaRoute, locale)}</span>
-                              <span className="text-muted">({msg.qaRoute})</span>
-                            </span>
-                          )}
-
-                          {msg.totalLatencyMs > 0 && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2 py-0.5 font-mono">
-                              <Clock className="h-3 w-3 text-tealbrand" />
-                              <span>{formatDurationMs(msg.totalLatencyMs)}</span>
-                            </span>
-                          )}
-
-                          {typeof msg.historyTurnsUsed === "number" && msg.historyTurnsUsed > 0 && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-forest/30 bg-forest/10 px-2 py-0.5 font-mono text-forest">
-                              <span>
-                                {locale === "fr"
-                                  ? `Contexte : ${msg.historyTurnsUsed} ${msg.historyTurnsUsed > 1 ? "tours" : "tour"}`
-                                  : `Context: ${msg.historyTurnsUsed} ${msg.historyTurnsUsed > 1 ? "turns" : "turn"}`}
-                              </span>
-                            </span>
-                          )}
-
-                          {msg.persisted && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-tealbrand/35 bg-tealbrand/10 px-2 py-0.5 font-medium text-tealbrand">
-                              <Database className="h-3 w-3" />
-                              <span>{locale === "fr" ? "Conservé" : "Saved"}</span>
-                            </span>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Collapsible Technical Details Drawer */}
+                      {/* Single Discrete Bottom Line: Collapsible "Détails" + Subtle Latency */}
                       {!msg.pendingStage && hasDrawerContent && (
-                        <details className="group rounded-xl border border-line bg-canvas/85 text-xs">
-                          <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 font-semibold text-muted transition-colors hover:text-ink">
-                            <span className="inline-flex items-center gap-1.5">
-                              <Activity className="h-3.5 w-3.5 text-tealbrand" />
-                              <span>{t(UI_TEXT.demo.techDetails)}</span>
+                        <details className="group pt-0.5 text-xs">
+                          <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[11px] font-medium text-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+                            <span className="inline-flex items-center gap-1">
+                              <span>{t(UI_TEXT.demo.detailsShort)}</span>
+                              <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
                             </span>
-                            <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+                            {msg.totalLatencyMs > 0 && (
+                              <>
+                                <span className="text-muted/45">·</span>
+                                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted/85">
+                                  <Clock className="h-3 w-3 text-tealbrand/80" />
+                                  <span>{formatDurationMs(msg.totalLatencyMs)}</span>
+                                </span>
+                              </>
+                            )}
                           </summary>
 
-                          <div className="space-y-3 border-t border-line px-3 py-3">
-                            {(msg.tttFwdText || msg.displayAnswerPivot) && (
+                          <div className="mt-2 space-y-3 rounded-xl border border-line bg-canvas/85 p-3">
+                            {/* Technical Metadata Badges & Audio Download (moved inside Details) */}
+                            {(msg.turnIndex ||
+                              msg.qaRoute ||
+                              (typeof msg.historyTurnsUsed === "number" && msg.historyTurnsUsed > 0) ||
+                              msg.persisted ||
+                              msg.audioUrl) && (
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                                {msg.turnIndex && (
+                                  <span className="rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-medium text-muted">
+                                    {locale === "fr" ? `Tour ${msg.turnIndex}` : `Turn ${msg.turnIndex}`}
+                                  </span>
+                                )}
+                                {msg.qaRoute && (
+                                  <span
+                                    title={msg.qaRoute}
+                                    className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 font-medium text-ink"
+                                  >
+                                    <span>{friendlyRouteLabel(msg.qaRoute, locale)}</span>
+                                  </span>
+                                )}
+                                {typeof msg.historyTurnsUsed === "number" && msg.historyTurnsUsed > 0 && (
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-forest/30 bg-forest/10 px-2 py-0.5 font-mono text-forest">
+                                    <span>
+                                      {locale === "fr"
+                                        ? `Contexte : ${msg.historyTurnsUsed} ${msg.historyTurnsUsed > 1 ? "tours" : "tour"}`
+                                        : `Context: ${msg.historyTurnsUsed} ${msg.historyTurnsUsed > 1 ? "turns" : "turn"}`}
+                                    </span>
+                                  </span>
+                                )}
+                                {msg.persisted && (
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-tealbrand/35 bg-tealbrand/10 px-2 py-0.5 font-medium text-tealbrand">
+                                    <Database className="h-3 w-3" />
+                                    <span>{locale === "fr" ? "Conservé" : "Saved"}</span>
+                                  </span>
+                                )}
+                                {msg.audioUrl && (
+                                  <a
+                                    href={msg.audioUrl}
+                                    download={msg.audioDownloadName || "reponse_lingala.wav"}
+                                    className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 font-semibold text-ink transition-colors hover:border-forest hover:text-forest"
+                                  >
+                                    <Download className="h-3 w-3" />
+                                    <span>{msg.isPresetSample ? "MP3" : "WAV"}</span>
+                                  </a>
+                                )}
+                              </div>
+                            )}
+
+                            {(msg.tttFwdText ||
+                              (msg.displayAnswerPivot && msg.displayAnswerPivot !== msg.mainTextLn)) && (
                               <div className="space-y-2">
                                 {msg.tttFwdText && (
                                   <div>
@@ -1673,7 +1931,7 @@ export const DemoPage: React.FC = () => {
                                     <p className="mt-0.5 italic text-ink">{msg.tttFwdText}</p>
                                   </div>
                                 )}
-                                {msg.displayAnswerPivot && (
+                                {msg.displayAnswerPivot && msg.displayAnswerPivot !== msg.mainTextLn && (
                                   <div>
                                     <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
                                       {locale === "fr" ? "Réponse détaillée (pivot)" : "Detailed answer (pivot)"}
@@ -1808,34 +2066,14 @@ export const DemoPage: React.FC = () => {
               </span>
               <button
                 type="button"
+                disabled={busy || recording}
                 title={latestFollowUp.pivot || latestFollowUp.ln}
                 onClick={() => void handleSendText(latestFollowUp.ln)}
-                className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-forest/35 bg-surface px-3 py-1 text-left font-medium text-ink transition-colors hover:border-forest hover:text-forest"
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-forest/35 bg-surface px-3 py-1 text-left font-medium text-ink transition-colors hover:border-forest hover:text-forest disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Sparkles className="h-3 w-3 shrink-0 text-tealbrand" />
                 <span className="truncate">{latestFollowUp.ln}</span>
               </button>
-            </div>
-          </div>
-        )}
-
-        {/* Offline Quick Examples Strip (compact single scrollable row when offline) */}
-        {!backendLive && messages.length > 0 && (
-          <div className="border-t border-line bg-canvas/70 px-3 py-1.5 sm:px-6">
-            <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px]">
-              <span className="shrink-0 font-semibold text-muted">
-                {locale === "fr" ? "Exemples :" : "Examples:"}
-              </span>
-              {DEMO_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handleSelectPreset(p)}
-                  className="shrink-0 rounded-full border border-line bg-surface px-2.5 py-0.5 font-medium text-ink transition-colors hover:border-forest hover:text-forest"
-                >
-                  {t(p.label)}
-                </button>
-              ))}
             </div>
           </div>
         )}
@@ -1857,8 +2095,30 @@ export const DemoPage: React.FC = () => {
           </div>
         )}
 
-        {/* Bottom Composer + Compact 2-Column Option A Privacy Panel */}
-        <div className="border-t border-line bg-surface px-3 py-3 sm:px-6 sm:py-3.5">
+        {/* Bottom Composer + Text-Only Bar + Compact 1-Line Privacy & Quick Ideas */}
+        <div className="border-t border-line bg-surface px-3 py-3 sm:px-5 sm:py-3.5">
+          {isTextOnlyMode && (
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-tealbrand/35 bg-tealbrand/10 px-3 py-1.5 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-tealbrand">
+                <MicOff className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {sessionMode === "text_only_fr"
+                    ? t(UI_TEXT.demo.textOnlyFrPill)
+                    : t(UI_TEXT.demo.textOnlyEnPill)}
+                </span>
+              </span>
+              <button
+                type="button"
+                disabled={busy || recording}
+                onClick={() => void handleReturnToLingala()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-forest/45 bg-surface px-3 py-1 text-xs font-semibold text-forest transition-colors hover:bg-forest hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Mic className="h-3.5 w-3.5 shrink-0" />
+                <span>{t(UI_TEXT.demo.returnToLingala)}</span>
+              </button>
+            </div>
+          )}
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1866,14 +2126,13 @@ export const DemoPage: React.FC = () => {
             }}
             className="flex items-end gap-2 sm:gap-2.5"
           >
-            {/* Clear Voice Button with Live Timer */}
-            <button
-              type="button"
-              onClick={() => void toggleRecording()}
-              disabled={busy}
-              aria-label={recording ? t(UI_TEXT.demo.recordStop) : t(UI_TEXT.demo.recordStart)}
+            {/* Clear Voice Button with Live Timer — wrapped in <span> so tooltip works when disabled */}
+            <span
+              className="inline-flex shrink-0"
               title={
-                recording
+                !voiceInputEnabled
+                  ? t(UI_TEXT.demo.micDisabledTextOnly)
+                  : recording
                   ? locale === "fr"
                     ? "Arrêter l'enregistrement"
                     : "Stop recording"
@@ -1881,17 +2140,42 @@ export const DemoPage: React.FC = () => {
                   ? "Enregistrer votre voix en Lingala (max 15 s)"
                   : "Record your voice in Lingala (max 15 s)"
               }
-              className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white shadow-md transition-all disabled:opacity-50 sm:h-11 sm:gap-2 sm:px-4 sm:text-sm ${
-                recording
-                  ? "bg-ochre ring-4 ring-ochre/30"
-                  : "bg-gradient-to-br from-forest to-tealbrand hover:brightness-105"
-              } ${!backendLive ? "opacity-75" : ""}`}
             >
-              {recording ? <Square className="h-4 w-4 shrink-0" /> : <Mic className="h-4 w-4 shrink-0" />}
-              <span className={recording ? "inline font-mono text-xs" : "hidden sm:inline"}>
-                {recording ? formatTimer(recordSeconds) : t(UI_TEXT.demo.recordStart)}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => void toggleRecording()}
+                disabled={busy || !voiceInputEnabled}
+                aria-label={
+                  !voiceInputEnabled
+                    ? t(UI_TEXT.demo.micDisabledTextOnly)
+                    : recording
+                    ? t(UI_TEXT.demo.recordStop)
+                    : t(UI_TEXT.demo.recordStart)
+                }
+                className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all sm:h-11 sm:gap-2 sm:px-4 sm:text-sm ${
+                  !voiceInputEnabled
+                    ? "cursor-not-allowed border border-tealbrand/35 bg-tealbrand/10 text-tealbrand opacity-80 shadow-none"
+                    : recording
+                    ? "bg-ochre text-white shadow-md ring-4 ring-ochre/30"
+                    : "bg-gradient-to-br from-forest to-tealbrand text-white shadow-md hover:brightness-105 disabled:opacity-50"
+                } ${!backendLive && voiceInputEnabled ? "opacity-75" : ""}`}
+              >
+                {!voiceInputEnabled ? (
+                  <MicOff className="h-4 w-4 shrink-0" />
+                ) : recording ? (
+                  <Square className="h-4 w-4 shrink-0" />
+                ) : (
+                  <Mic className="h-4 w-4 shrink-0" />
+                )}
+                <span className={recording ? "inline font-mono text-xs" : "hidden sm:inline"}>
+                  {!voiceInputEnabled
+                    ? t(UI_TEXT.demo.micTextOnlyShort)
+                    : recording
+                    ? formatTimer(recordSeconds)
+                    : t(UI_TEXT.demo.recordStart)}
+                </span>
+              </button>
+            </span>
 
             {/* Elevated Textarea Input */}
             <div className="relative min-w-0 flex-1">
@@ -1902,13 +2186,7 @@ export const DemoPage: React.FC = () => {
                 onChange={handleTextareaChange}
                 onKeyDown={handleTextareaKeyDown}
                 disabled={busy || recording}
-                placeholder={
-                  recording
-                    ? locale === "fr"
-                      ? `Enregistrement (${formatTimer(recordSeconds)} / 0:${MAX_RECORD_SECONDS})... cliquez sur Stop`
-                      : `Recording (${formatTimer(recordSeconds)} / 0:${MAX_RECORD_SECONDS})... click Stop`
-                    : t(UI_TEXT.demo.inputPlaceholder)
-                }
+                placeholder={composerPlaceholder}
                 className="block max-h-32 w-full resize-none rounded-2xl border border-line bg-canvas px-3.5 py-2 text-sm leading-relaxed text-ink placeholder:text-muted/80 transition-colors focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15 disabled:opacity-60 sm:px-4 sm:py-2.5 sm:text-base"
               />
               {recording && (
@@ -1939,8 +2217,8 @@ export const DemoPage: React.FC = () => {
             </button>
           </form>
 
-          {/* Ultra-Compact Sharing Preferences Strip (Mobile / Tablet only — Laptop/Desktop uses Sticky Right Rail with full details) */}
-          <div className="mt-2.5 space-y-2 border-t border-line/70 pt-2.5 text-xs lg:hidden">
+          {/* Compact 1-Line Privacy Consents + Collapsible Question Ideas (once conversation started) */}
+          <div className="mt-2.5 space-y-2 border-t border-line/70 pt-2.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <label
@@ -1978,23 +2256,65 @@ export const DemoPage: React.FC = () => {
                   />
                   <span>{t(UI_TEXT.demo.consentAudio)}</span>
                 </label>
+
+                <button
+                  type="button"
+                  aria-expanded={showConsentDetails}
+                  onClick={() => setShowConsentDetails((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-muted transition-colors hover:text-forest"
+                >
+                  <Shield className="h-3 w-3 text-tealbrand" />
+                  <span>{t(UI_TEXT.demo.privacyDetails)}</span>
+                  <ChevronDown
+                    className={`h-3 w-3 transition-transform ${showConsentDetails ? "rotate-180" : ""}`}
+                  />
+                </button>
               </div>
 
-              <button
-                type="button"
-                aria-expanded={showMobileConsentDetails}
-                onClick={() => setShowMobileConsentDetails((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-muted transition-colors hover:text-forest"
-              >
-                <span>{locale === "fr" ? "Détails" : "Details"}</span>
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${showMobileConsentDetails ? "rotate-180" : ""}`}
-                />
-              </button>
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={showQuickIdeas}
+                  onClick={() => setShowQuickIdeas((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    showQuickIdeas
+                      ? "border-forest/45 bg-forest/10 text-forest"
+                      : "border-line bg-canvas text-muted hover:border-forest/40 hover:text-ink"
+                  }`}
+                >
+                  <Sparkles className="h-3 w-3 text-tealbrand" />
+                  <span>{t(UI_TEXT.demo.questionIdeas)}</span>
+                  <ChevronDown
+                    className={`h-3 w-3 transition-transform ${showQuickIdeas ? "rotate-180" : ""}`}
+                  />
+                </button>
+              )}
             </div>
 
-            {showMobileConsentDetails && (
-              <div className="space-y-2 rounded-2xl border border-line bg-canvas/85 p-3 text-[11px] leading-relaxed text-muted animate-fade-up">
+            {/* Collapsible Compact Scenario Chips once conversation has started */}
+            {messages.length > 0 && showQuickIdeas && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-canvas/85 p-2.5 animate-fade-up">
+                {DEMO_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={busy || recording}
+                    onClick={() => {
+                      setShowQuickIdeas(false);
+                      handleSelectPreset(p);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1 text-[11px] font-medium text-ink transition-colors hover:border-forest hover:text-forest disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span>{t(p.label)}</span>
+                    <ArrowUpRight className="h-3 w-3 text-muted" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Collapsible Privacy Details */}
+            {showConsentDetails && (
+              <div className="space-y-2 rounded-xl border border-line bg-canvas/85 p-3 text-[11px] leading-relaxed text-muted animate-fade-up">
                 <p>
                   <span className="font-semibold text-ink">{t(UI_TEXT.demo.consentChat)} :</span>{" "}
                   {t(UI_TEXT.demo.consentChatHint)}
@@ -2012,106 +2332,28 @@ export const DemoPage: React.FC = () => {
         </div>
       </div>
 
-        {/* ===================================================================
-            STICKY RIGHT CONTROL & SCENARIOS RAIL (Desktop lg+ · Stacked on Mobile)
-        =================================================================== */}
-        <aside className="rail-scroll w-full min-w-0 space-y-4 lg:sticky lg:top-24 lg:col-span-4 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1 xl:col-span-3">
-          {/* 1. Privacy & Sharing Preferences (Highlighted for Desktop Visibility) */}
-          <div className="card-atom hidden space-y-3 p-4 lg:block">
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-                <Shield className="h-3.5 w-3.5 text-tealbrand" />
-                <span>{locale === "fr" ? "Confidentialité" : "Privacy & Sharing"}</span>
-              </div>
-              <span className="font-mono text-[10px] text-muted" title={sessionId}>
-                #{sessionId.slice(0, 10)}
-              </span>
-            </div>
+      {/* Collapsible Advanced Options & Server Panel (closed by default) */}
+      <details className="card-atom group text-xs">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold text-muted transition-colors hover:text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2">
+            <Settings2 className="h-4 w-4 text-tealbrand" />
+            <span>{t(UI_TEXT.demo.advancedServerTitle)}</span>
+          </span>
+          <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+        </summary>
 
-            {/* Anonymized chat exchanges — ON by default */}
-            <div
-              className={`rounded-2xl border p-3 transition-colors ${
-                consentSaveChat ? "border-forest/45 bg-forest/5" : "border-line bg-canvas/80"
-              }`}
-            >
-              <label className="flex cursor-pointer items-start gap-2.5 text-xs select-none">
-                <input
-                  type="checkbox"
-                  checked={consentSaveChat}
-                  onChange={(e) => {
-                    const next = e.target.checked;
-                    setConsentSaveChat(next);
-                    persistSessionStorage(sessionId, next && messages.length > 0);
-                  }}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-line accent-forest"
-                />
-                <span className="min-w-0 flex-1 space-y-1">
-                  <span className="flex flex-wrap items-center justify-between gap-1">
-                    <span className="font-semibold text-ink">{t(UI_TEXT.demo.consentChat)}</span>
-                    <span
-                      className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                        consentSaveChat
-                          ? "border-forest/40 bg-forest/15 text-forest"
-                          : "border-line bg-surface text-muted"
-                      }`}
-                    >
-                      {consentSaveChat
-                        ? t(UI_TEXT.demo.consentChatActiveBadge)
-                        : t(UI_TEXT.demo.consentChatOffBadge)}
-                    </span>
-                  </span>
-                  <span className="block text-[11px] leading-relaxed text-muted">
-                    {t(UI_TEXT.demo.consentChatHint)}
-                  </span>
-                </span>
-              </label>
-            </div>
-
-            {/* Raw voice audio — OFF by default */}
-            <div
-              className={`rounded-2xl border p-3 transition-colors ${
-                consentSaveAudio ? "border-tealbrand/45 bg-tealbrand/5" : "border-line bg-canvas/60"
-              }`}
-            >
-              <label className="flex cursor-pointer items-start gap-2.5 text-xs select-none">
-                <input
-                  type="checkbox"
-                  checked={consentSaveAudio}
-                  onChange={(e) => setConsentSaveAudio(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-line accent-tealbrand"
-                />
-                <span className="min-w-0 flex-1 space-y-1">
-                  <span className="flex flex-wrap items-center justify-between gap-1">
-                    <span className="font-medium text-ink">{t(UI_TEXT.demo.consentAudio)}</span>
-                    <span
-                      className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                        consentSaveAudio
-                          ? "border-tealbrand/40 bg-tealbrand/15 text-tealbrand"
-                          : "border-line bg-surface text-muted"
-                      }`}
-                    >
-                      {consentSaveAudio
-                        ? t(UI_TEXT.demo.consentChatActiveBadge)
-                        : t(UI_TEXT.demo.consentChatOffBadge)}
-                    </span>
-                  </span>
-                  <span className="block text-[11px] leading-relaxed text-muted">
-                    {t(UI_TEXT.demo.consentAudioNoClone)}
-                  </span>
-                </span>
-              </label>
-            </div>
-
-            {/* Pivot Language Control */}
-            <div className="space-y-1 border-t border-line pt-2.5 text-xs">
-              <label htmlFor="pivot-lang-desktop" className="block font-semibold text-muted">
-                {locale === "fr" ? "Langue pivot (détails techniques)" : "Pivot language (tech details)"}
+        <div className="space-y-4 border-t border-line px-4 py-4 sm:px-5">
+          {/* Pivot Language + Session ID */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="pivot-lang-advanced" className="block font-semibold text-muted">
+                {locale === "fr" ? "Langue pivot (détails techniques)" : "Pivot language (technical details)"}
               </label>
               <select
-                id="pivot-lang-desktop"
+                id="pivot-lang-advanced"
                 value={pivotLang}
                 onChange={(e) => setPivotLang(e.target.value as "eng_Latn" | "fra_Latn")}
-                className="w-full rounded-xl border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-ink focus:border-forest focus:outline-none"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-semibold text-ink focus:border-forest focus:outline-none"
               >
                 <option value="eng_Latn">
                   {locale === "fr" ? "Anglais (eng_Latn · recommandé)" : "English (eng_Latn · recommended)"}
@@ -2121,118 +2363,83 @@ export const DemoPage: React.FC = () => {
                 </option>
               </select>
             </div>
+
+            <div className="space-y-1.5">
+              <div className="font-semibold text-muted">
+                {locale === "fr" ? "Identifiant de session" : "Session identifier"}
+              </div>
+              <div
+                title={sessionId}
+                className="flex h-[34px] items-center rounded-xl border border-line bg-canvas px-3 font-mono text-[11px] text-muted"
+              >
+                #{sessionId}
+              </div>
+            </div>
           </div>
 
-          {/* 2. Always-Accessible Quick Scenarios */}
-          <div className="card-atom space-y-2.5 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-                <Sparkles className="h-3.5 w-3.5 text-forest" />
-                <span>
-                  {locale === "fr"
-                    ? `Scénarios rapides (${DEMO_PRESETS.length})`
-                    : `Quick scenarios (${DEMO_PRESETS.length})`}
-                </span>
+          {/* Server Endpoint + Active Engines */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2 rounded-xl border border-line bg-canvas p-3">
+              <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-forest">
+                <Plug className="h-3.5 w-3.5" />
+                <span>{locale === "fr" ? "Adresse du serveur" : "Server endpoint"}</span>
               </div>
-              <span className="font-mono text-[10px] text-tealbrand">1-clic</span>
+              <input
+                type="url"
+                value={projectApiUrl}
+                onChange={(e) => setProjectApiUrl(e.target.value)}
+                className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink focus:border-forest focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  void checkBackend(projectApiUrl, {
+                    restoreSessionId: sessionId,
+                    hadPersisted: consentSaveChat,
+                  })
+                }
+                className="w-full rounded-lg bg-forest px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-forest/90"
+              >
+                {locale === "fr" ? "Connecter" : "Connect"}
+              </button>
             </div>
 
-            <div className="max-h-72 space-y-1.5 overflow-y-auto pr-0.5">
-              {DEMO_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => handleSelectPreset(p)}
-                  className="group flex w-full items-start justify-between gap-2 rounded-xl border border-line bg-canvas/75 px-3 py-2 text-left transition-all hover:border-forest/50 hover:bg-surface disabled:opacity-50"
+            <div className="space-y-1.5">
+              {[
+                [locale === "fr" ? "Transcription" : "Transcription", health?.engines.asr || "Open-Source Vocal"],
+                [locale === "fr" ? "Traduction" : "Translation", health?.engines.translator || "NLLB LoRA CT2"],
+                [locale === "fr" ? "Réponse" : "Answer", health?.engines.llm || "Qwen Q4"],
+                [locale === "fr" ? "Génération audio" : "Audio generation", health?.engines.tts || "Simba ONNX"],
+              ].map(([label, val]) => (
+                <div
+                  key={label}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-2.5 py-1.5"
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-bold text-ink group-hover:text-forest">
-                        {t(p.label)}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-[11px] italic text-muted">« {p.inputLn} »</p>
-                  </div>
-                  <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted group-hover:text-forest" />
-                </button>
+                  <span className="font-semibold text-muted">{label}</span>
+                  <span className="truncate font-mono text-[11px] font-semibold text-ink">{val}</span>
+                </div>
               ))}
             </div>
           </div>
 
-          {/* 3. Collapsible Server, Active Engines & Transparency */}
-          <details className="card-atom p-4 text-xs">
-            <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink">
-              <span className="inline-flex items-center gap-1.5">
-                <Activity className="h-4 w-4 text-tealbrand" />
-                <span>{t(UI_TEXT.demo.obsTitle)}</span>
+          {health && (
+            <div className="flex flex-wrap gap-1.5 font-mono text-[10px] text-muted">
+              <span className="rounded-full border border-line bg-canvas px-2 py-0.5">
+                multi_turn: {String(Boolean(health.multi_turn_chat))}
               </span>
-              <ChevronDown className="h-4 w-4 text-muted" />
-            </summary>
-
-            <div className="mt-3.5 space-y-3">
-              <div className="space-y-1.5 rounded-xl border border-line bg-canvas p-3">
-                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-forest">
-                  <Plug className="h-3.5 w-3.5" />
-                  <span>{locale === "fr" ? "Adresse du serveur" : "Server endpoint"}</span>
-                </div>
-                <input
-                  type="url"
-                  value={projectApiUrl}
-                  onChange={(e) => setProjectApiUrl(e.target.value)}
-                  className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink focus:border-forest focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    void checkBackend(projectApiUrl, {
-                      restoreSessionId: sessionId,
-                      hadPersisted: consentSaveChat,
-                    })
-                  }
-                  className="w-full rounded-lg bg-forest px-3 py-1.5 text-xs font-semibold text-white hover:bg-forest/90"
-                >
-                  {locale === "fr" ? "Connecter" : "Connect"}
-                </button>
-              </div>
-
-              <div className="space-y-1.5">
-                {[
-                  [locale === "fr" ? "ASR" : "ASR", health?.engines.asr || "Open-Source Vocal"],
-                  [locale === "fr" ? "Traduction" : "Translation", health?.engines.translator || "NLLB LoRA CT2"],
-                  [locale === "fr" ? "Agent" : "Agent", health?.engines.llm || "Qwen Q4"],
-                  [locale === "fr" ? "TTS" : "TTS", health?.engines.tts || "Simba ONNX"],
-                ].map(([label, val]) => (
-                  <div
-                    key={label}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-2.5 py-1.5"
-                  >
-                    <span className="font-semibold text-muted">{label}</span>
-                    <span className="truncate font-mono text-[11px] font-semibold text-ink">{val}</span>
-                  </div>
-                ))}
-              </div>
-
-              {health && (
-                <div className="flex flex-wrap gap-1.5 font-mono text-[10px] text-muted">
-                  <span className="rounded-full border border-line bg-canvas px-2 py-0.5">
-                    multi_turn: {String(Boolean(health.multi_turn_chat))}
-                  </span>
-                  <span className="rounded-full border border-line bg-canvas px-2 py-0.5">
-                    {health.config_name}
-                  </span>
-                </div>
-              )}
-
-              <p className="text-[11px] leading-relaxed text-muted">
-                {locale === "fr"
-                  ? "Prototype R&D non commercial, indépendant du site. Les échanges anonymisés aident à corriger le pipeline et sont désactivables en 1 clic ; l'audio reste strictement opt-in (0 clonage)."
-                  : "Non-commercial R&D prototype, decoupled from the site. Anonymized exchanges help improve the pipeline (1-click opt-out); raw audio stays strictly opt-in (0 cloning)."}
-              </p>
+              <span className="rounded-full border border-line bg-canvas px-2 py-0.5">
+                {health.config_name}
+              </span>
             </div>
-          </details>
-        </aside>
-      </div>
+          )}
+
+          <p className="text-[11px] leading-relaxed text-muted">
+            {locale === "fr"
+              ? "Prototype R&D non commercial, indépendant du site. Les échanges anonymisés aident à corriger le pipeline et sont désactivables en 1 clic ; l'audio reste strictement opt-in (0 clonage)."
+              : "Non-commercial R&D prototype, decoupled from the site. Anonymized exchanges help improve the pipeline (1-click opt-out); raw audio stays strictly opt-in (0 cloning)."}
+          </p>
+        </div>
+      </details>
     </div>
   );
 };

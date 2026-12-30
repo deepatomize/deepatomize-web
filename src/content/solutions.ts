@@ -21,7 +21,7 @@ export const SOLUTIONS: SolutionItem[] = [
     id: "sprint-1-voice-poc",
     registryProjectId: "lingala-sts-pipeline",
     category: "voice",
-    badge: { fr: "Démonstrateur #1 · V1.3 Lingala (V2 : Fang)", en: "Demonstrator #1 · V1.3 Lingala (V2: Fang)" },
+    badge: { fr: "Démonstrateur #1 · V1.4 Lingala (V2 : Fang)", en: "Demonstrator #1 · V1.4 Lingala (V2: Fang)" },
     tag: "VOIX & ORCHESTRATION",
     title: {
       fr: "Assistant Vocal Multi-tour en Lingala sur GPU 8 Go (prochaine langue : Fang)",
@@ -51,7 +51,7 @@ export const SOLUTIONS: SolutionItem[] = [
   },
   {
     id: "sprint-2-local-ocr",
-    registryProjectId: "local-doc-ocr",
+    registryProjectId: "doc-ocr",
     category: "ocr",
     badge: { fr: "Sprint 2 · Prochain Livrable", en: "Sprint 2 · Next Deliverable" },
     tag: "DOCUMENTS & NUMÉRISATION",

@@ -71,7 +71,7 @@ export const PageTocRail: React.FC<PageTocRailProps> = ({
   };
 
   const allQuickLinks: Array<{ id: PageId; icon: React.ComponentType<{ className?: string }>; label: string }> = [
-    { id: "demo", icon: Sparkles, label: locale === "fr" ? "Démo vocale V1.3" : "V1.3 Voice Demo" },
+    { id: "demo", icon: Sparkles, label: locale === "fr" ? "Démo vocale V1.4" : "V1.4 Voice Demo" },
     { id: "publications", icon: BarChart3, label: locale === "fr" ? "Observatoire Benchmarks" : "Benchmarks Observatory" },
     { id: "hub", icon: Box, label: "DeepAtomize Hub" },
     { id: "courses", icon: BookOpen, label: locale === "fr" ? "Formations" : "Courses" },

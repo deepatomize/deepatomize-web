@@ -30,7 +30,7 @@ export const Footer: React.FC<{ onNavigate: (p: PageId) => void }> = ({ onNaviga
           className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm font-semibold text-muted sm:flex sm:flex-wrap sm:gap-5"
         >
           <button type="button" onClick={() => onNavigate("demo")} className="text-left transition-colors hover:text-forest">
-            {locale === "fr" ? "Démo V1.3" : "Demo V1.3"}
+            {locale === "fr" ? "Démo V1.4" : "Demo V1.4"}
           </button>
           <button type="button" onClick={() => onNavigate("solutions")} className="text-left transition-colors hover:text-forest">
             {locale === "fr" ? "Projets & Sprints" : "Projects & Sprints"}
